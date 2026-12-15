@@ -27,7 +27,15 @@ You are examining a photo of a plant. Reply ONLY with JSON in this shape:
 "need_better_photo":true|false,
 "photo_tip":"how to take a better photo, if needed"}`;
 
+function cleanKey(k) {
+  return String(k || "").trim().replace(/^["']+|["']+$/g, "").trim();
+}
+
 async function callGemini(system, mode, messages, image) {
+  const key = cleanKey(process.env.GEMINI_API_KEY);
+  if (!/^[\x21-\x7E]+$/.test(key)) {
+    return { ok: false, error: "The GEMINI_API_KEY saved in Vercel has a space, line break or odd character in it. Paste the key again and redeploy." };
+  }
   const contents = mode === "plant"
     ? [{ role: "user", parts: [
         { text: "Please inspect this plant photo." },
@@ -46,7 +54,7 @@ async function callGemini(system, mode, messages, image) {
   for (const model of GEMINI_MODELS) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify(payload),
     });
     const data = await r.json().catch(() => ({}));
@@ -90,7 +98,7 @@ async function callOpenAI(system, mode, messages, image) {
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST." });
-  const useGemini = !!process.env.GEMINI_API_KEY;
+  const useGemini = !!cleanKey(process.env.GEMINI_API_KEY);
   if (!useGemini && !process.env.OPENAI_API_KEY) {
     return res.status(500).json({ error: "Add GEMINI_API_KEY (free) or OPENAI_API_KEY in the Vercel environment variables." });
   }
@@ -111,6 +119,6 @@ module.exports = async (req, res) => {
     }
     return res.status(200).json({ reply: out.text });
   } catch (e) {
-    return res.status(502).json({ error: "Could not reach the AI service." });
+    return res.status(502).json({ error: "Could not reach the AI service: " + String((e && e.message) || e).slice(0, 140) });
   }
 };
