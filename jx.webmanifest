@@ -1,0 +1,14 @@
+{
+  "name": "JONAH_X",
+  "short_name": "JONAH_X",
+  "description": "JONAH_X: Intelligence for Agriculture. AI assistant, Plant Doctor, farm projects and rover",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#033208",
+  "theme_color": "#0b3d1a",
+  "icons": [
+    { "src": "/jx-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/jx-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
