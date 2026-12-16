@@ -31,6 +31,7 @@ input[type=text]{flex:1;min-width:0}
 button.act{font:inherit;font-weight:600;border:0;border-radius:14px;padding:12px 18px;background:var(--deep);color:#fff}
 #call{position:fixed;inset:0;z-index:55;background:radial-gradient(circle at 50% 30%,#2a6e4a,#0e2b1f);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:56px 24px 40px;text-align:center}
 #call.on{display:flex}
+.hint{font-size:.8rem;opacity:.7;margin-top:4px}
 #callName{font-size:1.4rem;font-weight:600}
 #callState{opacity:.85;margin-top:4px}
 #callOrb{width:120px;height:120px;font-size:56px;cursor:pointer}
@@ -76,6 +77,16 @@ textarea{font:inherit;padding:12px 14px;border:1px solid var(--line);border-radi
 .item p{margin:0;white-space:pre-wrap}
 .item small{color:var(--muted)}
 .linkbtn{display:block;width:100%;text-align:left;background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--deep)}
+.msg a{color:#1f6b45;word-break:break-all}
+.msg.me a{color:#cfeeda}
+.code{margin:8px 0;border-radius:10px;overflow:hidden;background:#0f2a1c;color:#e8f5ec}
+.codebar{display:flex;justify-content:space-between;align-items:center;padding:4px 10px;font-size:.78rem;background:#173d29}
+.codebar .copy{border:0;background:#2f7d4f;color:#fff;border-radius:8px;padding:4px 10px;font:inherit}
+.code pre{margin:0;padding:10px;overflow-x:auto;font:.82rem/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+.sources{display:flex;flex-direction:column;gap:6px;margin-top:8px;font-size:.85rem}
+.pic{margin:6px 0}
+.pic img{max-width:100%;border-radius:12px;display:block;min-height:60px;background:#dfe9e1}
+.pic small{display:block;color:var(--muted);margin:4px 0}
 .savebtn{display:block;border:0;background:transparent;font-size:.85rem;color:var(--muted);padding:6px 0 0}
 #toast{position:fixed;left:12px;right:12px;bottom:16px;z-index:80;background:#3a2a12;color:#fff;border-radius:14px;padding:12px 14px;font-size:.92rem;display:none}
 label.soft{display:inline-block;border-radius:14px;padding:10px 14px;background:var(--mist);color:var(--ink);font-weight:600}
@@ -124,7 +135,7 @@ ul.plan{padding-left:20px}
 <body>
 <div id="toast" role="status"></div>
 <div id="call" role="dialog" aria-label="Call JONAH_X">
-  <div><div id="callName">JONAH_X</div><div id="callState">Calling…</div></div>
+  <div><div id="callName">JONAH_X</div><div id="callState">Calling…</div><div class="hint">Tap the screen to interrupt</div></div>
   <div class="orb" id="callOrb" title="Tap to interrupt"><img src="/jx-logo.png" alt=""></div>
   <div id="callText" aria-live="polite"></div>
   <div id="callBar">
@@ -137,7 +148,7 @@ ul.plan{padding-left:20px}
   <div class="orb" id="orb"><img src="/jx-logo.png" alt="JONAH_X logo"></div>
   <div id="splashText" aria-live="polite"></div>
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet JONAH_X</button>
-  <small style="opacity:.6">version 10</small>
+  <small style="opacity:.6">version 12</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -189,6 +200,7 @@ ul.plan{padding-left:20px}
     </form>
     <div class="row" style="margin-top:10px">
       <button class="act" id="callBtn" type="button">📞 Call JONAH_X</button>
+      <button class="soft" id="imgBtn" type="button">🎨 Picture</button>
       <button class="soft" id="mic" type="button">🎙️ Speak</button>
       <button class="soft" id="stop" type="button">■ Stop voice</button>
     </div>
@@ -260,12 +272,13 @@ ul.plan{padding-left:20px}
     <div class="fact"><b>Voice</b>
       <label class="row" style="gap:6px"><input type="checkbox" id="speakBack" checked> Read replies aloud</label>
       <button class="soft" id="testVoice" type="button" style="margin-top:8px">🔊 Test voice</button>
+      <label class="row" style="gap:6px;margin-top:10px"><input type="checkbox" id="barge"> Let me interrupt calls by talking (experimental, best with earphones)</label>
     </div>
     <div class="fact"><b>Your data</b>
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">JONAH_X · version 10</p>
+    <p class="status">JONAH_X · version 12</p>
   </section>
 
   <section id="rover">
@@ -287,6 +300,7 @@ const $ = (s) => document.querySelector(s);
 const history = [];
 const langName = () => $("#lang").value.split("|")[0];
 const langCode = () => $("#lang").value.split("|")[1];
+const tidy = (t) => String(t).split(/(```[\s\S]*?```)/g).map((p, i) => (i % 2 ? p : p.replace(/\*\*|__/g, "").replace(/^#{1,6}\s*/gm, "").replace(/^\s*[*-]\s+/gm, "• ").replace(/`/g, ""))).join("").trim();
 const who = (extra) => langName() + ". Your name is JONAH_X, the AI agricultural assistant. Never call yourself Sarah X" + (extra ? ". " + extra : "");
 
 // Saved settings and data live on this phone only
@@ -297,10 +311,12 @@ const store = {
 const S = store.get("jx_settings", {});
 if (S.lang) $("#lang").value = S.lang;
 if (S.speak === false) $("#speakBack").checked = false;
+if (S.barge) $("#barge").checked = true;
 if (S.name) $("#myname").value = S.name;
-const saveSettings = () => store.set("jx_settings", { lang: $("#lang").value, speak: $("#speakBack").checked, name: $("#myname").value.trim() });
+const saveSettings = () => store.set("jx_settings", { lang: $("#lang").value, speak: $("#speakBack").checked, barge: $("#barge").checked, name: $("#myname").value.trim() });
 $("#lang").onchange = saveSettings;
 $("#speakBack").onchange = saveSettings;
+$("#barge").onchange = saveSettings;
 $("#myname").oninput = () => { saveSettings(); updateAvatar(); };
 
 // Work offline: save the app on the phone so it opens without internet
@@ -350,13 +366,74 @@ async function call(payload) {
 }
 
 // Chat
-function add(role, text, cls = "", typed = false) {
+function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function openLink(a, url) { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; }
+function pictureUrl(prompt) {
+  const p = encodeURIComponent(prompt).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  return "https://image.pollinations.ai/prompt/" + p + "?width=768&height=768&nologo=true&seed=" + Math.floor(Math.random() * 1e6);
+}
+function imageEl(url) {
+  const box = mk("div", "pic");
+  const img = document.createElement("img");
+  img.alt = "Picture made by JONAH_X"; img.src = url;
+  const note = mk("small", "", "Making your picture… this can take up to a minute.");
+  img.onload = () => { note.textContent = ""; };
+  img.onerror = () => { note.textContent = "The free picture service didn't answer. Try again in a minute."; };
+  box.append(img, note, openLink(mk("a", "", "Open full size"), url));
+  return box;
+}
+function linkify(str) {
+  const frag = document.createDocumentFragment();
+  const re = /https?:\/\/[^\s<>()"']+[^\s<>()"'.,;:!?]/g;
+  let last = 0, m;
+  while ((m = re.exec(str))) {
+    frag.appendChild(document.createTextNode(str.slice(last, m.index)));
+    frag.appendChild(/^https:\/\/image\.pollinations\.ai\/prompt\//.test(m[0]) ? imageEl(m[0]) : openLink(mk("a", "", m[0]), m[0]));
+    last = re.lastIndex;
+  }
+  frag.appendChild(document.createTextNode(str.slice(last)));
+  return frag;
+}
+function codeBlock(code, lang) {
+  const wrap = mk("div", "code"), bar = mk("div", "codebar");
+  const cp = mk("button", "copy", "Copy"); cp.type = "button";
+  cp.onclick = async () => {
+    try { await navigator.clipboard.writeText(code); }
+    catch { const ta = document.createElement("textarea"); ta.value = code; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch {} ta.remove(); }
+    cp.textContent = "Copied ✓"; setTimeout(() => { cp.textContent = "Copy"; }, 1500);
+  };
+  bar.append(mk("span", "", lang || "code"), cp);
+  const pre = mk("pre"); pre.textContent = code;
+  wrap.append(bar, pre);
+  return wrap;
+}
+function renderMessage(el, text, sources) {
+  el.textContent = "";
+  const re = /```(\w*)\n?([\s\S]*?)```/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    el.appendChild(linkify(text.slice(last, m.index)));
+    el.appendChild(codeBlock(m[2].replace(/\n$/, ""), m[1]));
+    last = re.lastIndex;
+  }
+  el.appendChild(linkify(text.slice(last)));
+  if (sources && sources.length) {
+    const box = mk("div", "sources");
+    sources.slice(0, 5).forEach((x) => box.appendChild(openLink(mk("a", "", "🔗 " + String(x.title || x.uri).slice(0, 70)), x.uri)));
+    el.appendChild(box);
+  }
+}
+// What is read aloud: no code, no web addresses
+const speakable = (t) => String(t).replace(/```[\s\S]*?```/g, " The code is on your screen. ").replace(/https?:\/\/\S+/g, " ").replace(/^\s*•\s*/gm, "").trim();
+
+function add(role, text, cls = "", typed = false, sources = null) {
   const d = document.createElement("div");
   d.className = `msg ${role === "user" ? "me" : "bot"} ${cls}`;
   const t = document.createElement("span");
-  t.textContent = typed ? "" : text;
   d.appendChild(t);
-  if (role !== "user" && cls === "") {
+  const bot = role !== "user";
+  if (!typed) { if (bot) renderMessage(t, text, sources); else t.textContent = text; }
+  if (bot && cls === "") {
     const sv = document.createElement("button");
     sv.type = "button"; sv.className = "savebtn"; sv.textContent = "💾 Save";
     sv.onclick = () => saveToLibrary(text);
@@ -365,7 +442,14 @@ function add(role, text, cls = "", typed = false) {
   $("#log").appendChild(d);
   const down = () => { $("#log").scrollTop = 1e9; };
   down();
-  if (typed) { if ($("#speakBack").checked) talkType(t, text, undefined, down, 40); else typeInto(t, text, 16, down); }
+  if (typed) {
+    const spoken = speakable(text), talk = $("#speakBack").checked;
+    if (/```/.test(text)) { renderMessage(t, text, sources); if (talk) speak(spoken); down(); }
+    else {
+      const fin = () => { renderMessage(t, text, sources); down(); };
+      if (talk) talkType(t, text, undefined, down, 40, spoken).then(fin); else typeInto(t, text, 16, down).then(fin);
+    }
+  }
 }
 add("bot", "Hello! I'm JONAH_X, your agricultural assistant. Ask me about crops, soil, irrigation, pests, or plant health. 🌿", "hello");
 
@@ -388,8 +472,11 @@ function pickVoice(lang) {
   const m = voices.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(base));
   return m.find((v) => /female|google|samantha|zira|natural/i.test(v.name)) || m[0] || null;
 }
+let voiceNoteUp = false;
+function hideVoiceNote() { if (voiceNoteUp) $("#toast").style.display = "none"; voiceNoteUp = false; }
 function showVoiceNote(msg) {
   const t = $("#toast");
+  voiceNoteUp = !msg;
   t.textContent = msg || "🔇 JONAH_X can't speak here. Turn up your media volume (not just ringer), make sure your phone has a text-to-speech voice, or try the deployed site.";
   t.style.display = "block";
   setTimeout(() => (t.style.display = "none"), 9000);
@@ -418,7 +505,7 @@ function speakInner(text, lang, hooks) {
       u.lang = voice ? voice.lang : lang;
       if (voice) u.voice = voice;
       u.rate = 0.95;
-      u.onstart = () => { started = true; voiceFailed = false; if (hooks.start) hooks.start(i); };
+      u.onstart = () => { started = true; voiceFailed = false; hideVoiceNote(); if (hooks.start) hooks.start(i); };
       u.onboundary = (e) => { if (hooks.boundary) hooks.boundary(i, e.charIndex); };
       u.onend = () => { if (hooks.end) hooks.end(i); if (i === parts.length - 1) res(); };
       u.onerror = (e) => {
@@ -428,32 +515,48 @@ function speakInner(text, lang, hooks) {
       };
       speechSynthesis.speak(u);
     });
-    setTimeout(() => { if (!started && !voiceFailed) { voiceFailed = true; showVoiceNote(); } }, 3500);
+    setTimeout(() => { if (!started && !voiceFailed) { voiceFailed = true; showVoiceNote(); } }, 9000);
   });
 }
 
 // Speak and type together: letters appear one by one while the voice reads
-async function talkType(el, text, lang, tick, ms = 62) {
-  const sp = speak(text, lang);
+async function talkType(el, text, lang, tick, ms = 62, spoken) {
+  const sp = speak(spoken == null ? text : spoken, lang);
   await typeInto(el, text, ms, tick);
   await Promise.race([sp, sleep(25000)]);
 }
 $("#testVoice").onclick = () => { voiceFailed = false; speak("Hello, I am Jonah X. Can you hear me?", "en-US"); };
 
+const IMG_RE = /\b(generate|create|make|draw|design|paint|produce|show)\b[^.?!]{0,60}\b(image|picture|photo|illustration|poster|logo|drawing|artwork|diagram)\b/i;
+function makePicture(q) {
+  add("user", q);
+  history.push({ role: "user", content: q });
+  const text = "Here is your picture. A free picture service makes it, so it can take up to a minute.\n" + pictureUrl(q);
+  history.push({ role: "assistant", content: text });
+  saveChat();
+  add("bot", text);
+}
+$("#imgBtn").onclick = () => {
+  const q = $("#q").value.trim();
+  if (!q) { toast("Type what picture you want first, then tap 🎨 Picture."); return; }
+  $("#q").value = ""; makePicture(q);
+};
 $("#chatForm").onsubmit = async (e) => {
   e.preventDefault();
   const q = $("#q").value.trim();
   if (!q) return;
   $("#q").value = "";
+  if (IMG_RE.test(q) && !/\bvideos?\b/i.test(q)) { makePicture(q); return; }
   add("user", q);
   history.push({ role: "user", content: q });
   $("#send").disabled = true;
   $("#status").textContent = "JONAH_X is thinking…";
   try {
-    const { reply } = await call({ mode: "chat", messages: history, language: who() });
-    history.push({ role: "assistant", content: reply });
+    const { reply: raw, sources } = await call({ mode: "chat", messages: history, language: who() });
+    const reply = tidy(raw);
+    history.push({ role: "assistant", content: reply, sources: sources && sources.length ? sources : undefined });
     saveChat();
-    add("bot", reply, "", true);
+    add("bot", reply, "", true, sources);
     $("#status").textContent = "Connected.";
   } catch (err) {
     add("bot", err.message, "err");
@@ -499,7 +602,7 @@ function greet() { add("bot", "Hello! I'm JONAH_X, your agricultural assistant. 
 function openChat(c) {
   history.length = 0; history.push(...c.messages); currentId = c.id;
   $("#log").textContent = "";
-  c.messages.forEach((m) => add(m.role === "user" ? "user" : "bot", m.content));
+  c.messages.forEach((m) => add(m.role === "user" ? "user" : "bot", m.content, "", false, m.sources));
   showTab("assistant");
 }
 function startNewChat() { history.length = 0; currentId = null; $("#log").textContent = ""; greet(); showTab("assistant"); }
@@ -646,12 +749,12 @@ async function startCall() {
   ct.textContent = ""; delete ct.dataset.stop;
   setState("JONAH_X is speaking…", "talk");
   await talkType(ct, "Hi, this is Jonah X. How can I help you today?", undefined, null, 50);
-  let errors = 0;
+  let errors = 0, pending = "";
   while (callOn) {
     if (muted) { setState("Muted", ""); await sleep(300); continue; }
     setState("Listening…", "listen");
-    let text = "";
-    try { text = await listenOnce(); errors = 0; }
+    let text = pending; pending = "";
+    try { if (!text) text = await listenOnce(); errors = 0; }
     catch (err) {
       if (err === "not-allowed" || err === "service-not-allowed") {
         endCall(); showVoiceNote("🎙️ The microphone is blocked. Allow the microphone for this site in Chrome settings."); return;
@@ -669,12 +772,16 @@ async function startCall() {
     let reply, ok = true;
     try {
       ({ reply } = await call({ mode: "chat", messages: history, language: who("This is a phone call: answer in at most 3 short spoken sentences, with no lists or symbols") }));
+      reply = tidy(reply);
     } catch (err) { reply = err.message; ok = false; }
     if (!callOn) break;
     if (ok) { history.push({ role: "assistant", content: reply }); saveChat(); add("bot", reply); }
     setState("JONAH_X is speaking…", "talk");
     delete ct.dataset.stop;
+    const w = watchInterrupt(reply);
     await talkType(ct, reply, undefined, null, 50);
+    if (w.hit) pending = await Promise.race([w.done, sleep(9000).then(() => w.text)]);
+    w.stop();
     await sleep(350);
   }
 }
@@ -685,7 +792,36 @@ $("#muteBtn").onclick = () => {
   $("#muteBtn").classList.toggle("on", muted);
   if (muted) { try { if (rec) rec.abort(); } catch {} }
 };
-$("#callOrb").onclick = () => { $("#callText").dataset.stop = "1"; stopSpeech(); };
+function interruptSpeech() { $("#callText").dataset.stop = "1"; stopSpeech(); }
+$("#call").addEventListener("click", (e) => { if (!e.target.closest("#callBar")) interruptSpeech(); });
+
+// Optional: stop talking when the person starts speaking (ignores JONAH_X's own voice)
+function watchInterrupt(spoken) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const out = { text: "", hit: false, done: null, stop() {} };
+  if (!SR || !$("#barge").checked) return out;
+  const words = (t) => t.toLowerCase().match(/[\p{L}']+/gu) || [];
+  const said = new Set(words(spoken));
+  let alive = true, r;
+  out.done = new Promise((resolve) => {
+    const begin = () => {
+      if (!alive) return;
+      r = new SR(); r.lang = recLang; r.continuous = true; r.interimResults = true;
+      r.onresult = (e) => {
+        let t = "", fin = false;
+        for (let i = e.resultIndex; i < e.results.length; i++) { t += e.results[i][0].transcript; if (e.results[i].isFinal) fin = true; }
+        if (!out.hit && words(t).filter((x) => !said.has(x)).length >= 2) { out.hit = true; interruptSpeech(); }
+        if (out.hit) { out.text = t; $("#callText").textContent = t; if (fin) { alive = false; resolve(t.trim()); } }
+      };
+      r.onerror = () => {};
+      r.onend = () => { if (!alive) return; if (out.hit) { alive = false; resolve(out.text.trim()); } else begin(); };
+      try { r.start(); } catch {}
+    };
+    begin();
+  });
+  out.stop = () => { alive = false; try { if (r) r.abort(); } catch {} };
+  return out;
+}
 
 // Welcome
 const INTRO = "Welcome to Jonah X. I am your agricultural intelligence assistant. I can answer your farming questions, look at a plant through your camera and tell you what is wrong, and soon I will guide a rover around your farm. Let's begin.";
