@@ -162,8 +162,9 @@ ul.plan{padding-left:20px}
   <button class="soft" id="skip" type="button">Skip</button>
   <div class="orb" id="orb"><img src="/jx-logo.png" alt="JONAH_X logo"></div>
   <div id="splashText" aria-live="polite"></div>
+  <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet JONAH_X</button>
-  <small style="opacity:.6">version 14</small>
+  <small style="opacity:.6">version 15</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -287,7 +288,7 @@ ul.plan{padding-left:20px}
     <div class="fact"><b>Voice</b>
       <label class="row" style="gap:6px"><input type="checkbox" id="speakBack" checked> Read replies aloud</label>
       <div class="row" style="gap:8px;margin-top:10px"><span>JONAH_X voice:</span>
-        <select id="voiceGender"><option value="female">Female</option><option value="male">Male</option></select>
+        <select id="voiceGender"><option value="female">Female (Sarah)</option><option value="male">Male (Jonah)</option></select>
       </div>
       <p class="sub" style="margin:4px 0 0;font-size:.85rem">The welcome intro always uses the male voice. If your phone has only one kind of voice, JONAH_X changes its pitch to sound different.</p>
       <button class="soft" id="testVoice" type="button" style="margin-top:8px">🔊 Test voice</button>
@@ -297,7 +298,7 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">JONAH_X · version 14</p>
+    <p class="status">JONAH_X · version 15</p>
   </section>
 
   <section id="rover">
@@ -348,7 +349,8 @@ const history = [];
 const langName = () => $("#lang").value.split("|")[0];
 const langCode = () => $("#lang").value.split("|")[1];
 const tidy = (t) => String(t).split(/(```[\s\S]*?```)/g).map((p, i) => (i % 2 ? p : p.replace(/\*\*|__/g, "").replace(/^#{1,6}\s*/gm, "").replace(/^\s*[*-]\s+/gm, "• ").replace(/`/g, ""))).join("").trim();
-const who = (extra) => langName() + ". Your name is JONAH_X, the AI agricultural assistant. Never call yourself Sarah X" + (extra ? ". " + extra : "");
+const pn = (g) => ((g || $("#voiceGender").value) === "male" ? "Jonah X" : "Sarah X");
+const who = (extra) => langName() + ". Your name is " + pn() + ", the AI agricultural assistant. Never call yourself " + (pn() === "Jonah X" ? "Sarah X" : "Jonah X") + (extra ? ". " + extra : "");
 
 // Saved settings and data live on this phone only
 const store = {
@@ -365,7 +367,7 @@ const saveSettings = () => store.set("jx_settings", { lang: $("#lang").value, sp
 $("#lang").onchange = saveSettings;
 $("#speakBack").onchange = saveSettings;
 $("#barge").onchange = saveSettings;
-$("#voiceGender").onchange = () => { saveSettings(); voiceFailed = false; speak(($("#voiceGender").value === "male" ? "Hello, I am Jonah X, with the male voice." : "Hello, I am Jonah X, with the female voice."), "en-US"); };
+$("#voiceGender").onchange = () => { saveSettings(); voiceFailed = false; speak("Hello, I am " + pn() + ".", "en-US"); };
 $("#myname").oninput = () => { saveSettings(); updateAvatar(); };
 
 // Work offline: save the app on the phone so it opens without internet
@@ -501,7 +503,7 @@ function add(role, text, cls = "", typed = false, sources = null) {
     }
   }
 }
-add("bot", "Hello! I'm JONAH_X, your agricultural assistant. Ask me about crops, soil, irrigation, pests, or plant health. 🌿", "hello");
+add("bot", "Hello! I'm " + pn().replace(" ", "_") + ", your agricultural assistant. Ask me about crops, soil, irrigation, pests, or plant health. 🌿", "hello");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function typeInto(el, text, ms = 30, tick) {
@@ -581,7 +583,7 @@ async function talkType(el, text, lang, tick, ms = 62, spoken, gender) {
   await typeInto(el, text, ms, tick);
   await Promise.race([sp, sleep(25000)]);
 }
-$("#testVoice").onclick = () => { voiceFailed = false; speak("Hello, I am Jonah X. Can you hear me?", "en-US"); };
+$("#testVoice").onclick = () => { voiceFailed = false; speak("Hello, I am " + pn() + ". Can you hear me?", "en-US"); };
 
 const IMG_RE = /\b(generate|create|make|draw|design|paint|produce|show)\b[^.?!]{0,60}\b(image|picture|photo|illustration|poster|logo|drawing|artwork|diagram)\b/i;
 function makePicture(q) {
@@ -654,7 +656,7 @@ function saveChat() {
   c.title = (history.find((m) => m.role === "user") || { content: "New chat" }).content.slice(0, 60);
   store.set("jx_chats", chats.slice(0, 100));
 }
-function greet() { add("bot", "Hello! I'm JONAH_X, your agricultural assistant. Ask me about crops, soil, irrigation, pests, or plant health. 🌿", "hello"); }
+function greet() { add("bot", "Hello! I'm " + pn().replace(" ", "_") + ", your agricultural assistant. Ask me about crops, soil, irrigation, pests, or plant health. 🌿", "hello"); }
 function openChat(c) {
   history.length = 0; history.push(...c.messages); currentId = c.id;
   $("#log").textContent = "";
@@ -800,11 +802,12 @@ async function startCall() {
   if (!navigator.onLine) { showVoiceNote("📞 You're offline. Calls need internet."); return; }
   callOn = true; muted = false; recLang = langCode();
   $("#muteBtn").classList.remove("on");
+  $("#callName").textContent = pn().replace(" ", "_");
   $("#call").classList.add("on");
   const ct = $("#callText");
   ct.textContent = ""; delete ct.dataset.stop;
   setState("JONAH_X is speaking…", "talk");
-  await talkType(ct, "Hi, this is Jonah X. How can I help you today?", undefined, null, 50);
+  await talkType(ct, "Hi, this is " + pn() + ". How can I help you today?", undefined, null, 50);
   let errors = 0, pending = "";
   while (callOn) {
     if (muted) { setState("Muted", ""); await sleep(300); continue; }
