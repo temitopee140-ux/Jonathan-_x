@@ -113,6 +113,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .bot{background:var(--mist);align-self:flex-start}
 .me{background:var(--deep);color:#fff;align-self:flex-end}
 .err{background:#fdeee3;color:var(--warn)}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;display:block}
+.chip{position:relative}
+.chip button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#c0392b;color:#fff;font-size:.75rem;line-height:1;padding:0}
+input[type=number],input[type=time]{font:inherit;padding:10px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
 .status{font-size:.85rem;color:var(--muted);margin-top:10px}
 .drop{border:2px dashed var(--line);border-radius:18px;padding:22px;text-align:center;background:#fbfdfb}
 .drop img{max-width:100%;max-height:260px;border-radius:12px;margin-top:10px}
@@ -165,7 +170,7 @@ ul.plan{padding-left:20px}
   <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
   <input type="text" id="nameIn" placeholder="Your name (so I can greet you)" autocomplete="given-name" style="width:min(80vw,320px);text-align:center;background:rgba(255,255,255,.95)">
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet JONAH_X</button>
-  <small style="opacity:.6">version 16</small>
+  <small style="opacity:.6">version 18</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -206,17 +211,21 @@ ul.plan{padding-left:20px}
   </div>
 </aside>
 
+<div id="irrBanner" class="rvalert" hidden style="margin:0 16px 10px"><span></span> <button class="soft" id="irrOpen" type="button" style="margin-left:6px;padding:6px 12px">Open My Farm</button></div>
 <main>
   <section id="assistant" class="on">
     <h2>Talk to JONAH_X</h2>
     <p class="sub">Ask about crops, soil, irrigation, pests or plant health.</p>
     <div id="log" aria-live="polite"></div>
+    <div id="attRow" class="thumbs" style="margin-bottom:8px"></div>
     <form id="chatForm" class="row">
       <input type="text" id="q" placeholder="Ask JONAH_X anything…" autocomplete="off">
       <button class="act" id="send" type="submit">Send</button>
     </form>
     <div class="row" style="margin-top:10px">
       <button class="act" id="callBtn" type="button">📞 Call JONAH_X</button>
+      <button class="soft" id="attBtn" type="button">📎 Photo / video</button>
+      <input type="file" id="attIn" accept="image/*,video/*" multiple hidden>
       <button class="soft" id="imgBtn" type="button">🎨 Picture</button>
       <button class="soft" id="mic" type="button">🎙️ Speak</button>
       <button class="soft" id="stop" type="button">■ Stop voice</button>
@@ -247,7 +256,7 @@ ul.plan{padding-left:20px}
 
   <section id="farm">
     <h2>My Farm Projects</h2>
-    <p class="sub">Keep your plots and crops here, then ask JONAH_X about any of them.</p>
+    <p class="sub">Keep your plots and crops here, then ask JONAH_X about any of them. Under each project you can set an irrigation reminder.</p>
     <div class="row" style="flex-direction:column;align-items:stretch">
       <input type="text" id="pname" placeholder="Project name (e.g. Cassava plot A)">
       <input type="text" id="pcrop" placeholder="Crop (optional)">
@@ -299,7 +308,7 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">JONAH_X · version 16</p>
+    <p class="status">JONAH_X · version 18</p>
   </section>
 
   <section id="rover">
@@ -483,7 +492,7 @@ function renderMessage(el, text, sources) {
 // What is read aloud: no code, no web addresses
 const speakable = (t) => String(t).replace(/```[\s\S]*?```/g, " The code is on your screen. ").replace(/https?:\/\/\S+/g, " ").replace(/^\s*•\s*/gm, "").trim();
 
-function add(role, text, cls = "", typed = false, sources = null) {
+function add(role, text, cls = "", typed = false, sources = null, silent = false) {
   const d = document.createElement("div");
   d.className = `msg ${role === "user" ? "me" : "bot"} ${cls}`;
   const t = document.createElement("span");
@@ -500,7 +509,7 @@ function add(role, text, cls = "", typed = false, sources = null) {
   const down = () => { $("#log").scrollTop = 1e9; };
   down();
   if (typed) {
-    const spoken = speakable(text), talk = $("#speakBack").checked;
+    const spoken = speakable(text), talk = $("#speakBack").checked && !silent;
     if (/```/.test(text)) { renderMessage(t, text, sources); if (talk) speak(spoken); down(); }
     else {
       const fin = () => { renderMessage(t, text, sources); down(); };
@@ -604,18 +613,88 @@ $("#imgBtn").onclick = () => {
   if (!q) { toast("Type what picture you want first, then tap 🎨 Picture."); return; }
   $("#q").value = ""; makePicture(q);
 };
+// Attachments: photos, or a video turned into a few still frames
+const pending = [];
+const countImgs = () => pending.reduce((n, a) => n + a.images.length, 0);
+function renderAtt() {
+  const row = $("#attRow");
+  row.textContent = "";
+  pending.forEach((a, i) => {
+    const c = mk("div", "chip"), im = document.createElement("img");
+    im.src = a.thumb; im.alt = a.kind === "video" ? "Video" : "Photo";
+    const x = mk("button", "", "✕"); x.type = "button"; x.setAttribute("aria-label", "Remove");
+    x.onclick = () => { pending.splice(i, 1); renderAtt(); };
+    c.append(im, x); row.appendChild(c);
+  });
+}
+async function videoFrames(file, n = 5, max = 768) {
+  const url = URL.createObjectURL(file), v = document.createElement("video");
+  v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+  try {
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error("video")); setTimeout(() => rej(new Error("video")), 15000); });
+    if (!v.videoWidth) throw new Error("video");
+    const dur = isFinite(v.duration) ? v.duration : 0;
+    const k = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+    const cx = c.getContext("2d"), out = [];
+    for (let i = 0; i < n; i++) {
+      const t = dur ? Math.max(0, Math.min(dur - 0.05, (dur * (i + 0.5)) / n)) : 0;
+      await new Promise((res) => { v.onseeked = res; v.currentTime = t; setTimeout(res, 4000); });
+      cx.drawImage(v, 0, 0, c.width, c.height);
+      out.push(c.toDataURL("image/jpeg", 0.7));
+    }
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+$("#attBtn").onclick = () => $("#attIn").click();
+$("#attIn").onchange = async (e) => {
+  const files = [...e.target.files]; e.target.value = "";
+  for (const f of files) {
+    try {
+      if (f.type.startsWith("video/")) {
+        if (countImgs() + 5 > 6) { toast("You can attach up to 6 pictures, or one video with photos removed."); continue; }
+        $("#status").textContent = "Reading the video…";
+        const fr = await videoFrames(f);
+        pending.push({ kind: "video", thumb: fr[0], images: fr });
+      } else if (f.type.startsWith("image/")) {
+        if (countImgs() >= 6) { toast("You can attach up to 6 pictures."); continue; }
+        const d = await shrink(f, 1024, 0.78);
+        pending.push({ kind: "photo", thumb: d, images: [d] });
+      }
+    } catch { toast("I couldn't read that file. Try another one."); }
+  }
+  $("#status").textContent = "Ready.";
+  renderAtt();
+};
+const attDesc = (atts) => {
+  const ph = atts.filter((a) => a.kind === "photo").length, vd = atts.filter((a) => a.kind === "video").length;
+  return [ph ? ph + " photo" + (ph > 1 ? "s" : "") : "", vd ? (vd > 1 ? vd + " videos" : "a video (shown as still frames)") : ""].filter(Boolean).join(" and ");
+};
+
 $("#chatForm").onsubmit = async (e) => {
   e.preventDefault();
-  const q = $("#q").value.trim();
-  if (!q) return;
+  let q = $("#q").value.trim();
+  const atts = pending.splice(0);
+  if (!q && !atts.length) return;
   $("#q").value = "";
-  if (IMG_RE.test(q) && !/\bvideos?\b/i.test(q)) { makePicture(q); return; }
+  renderAtt();
+  if (!atts.length && IMG_RE.test(q) && !/\bvideos?\b/i.test(q)) { makePicture(q); return; }
+  if (!q) q = "What do you see here? Is anything wrong?";
   add("user", q);
-  history.push({ role: "user", content: q });
+  if (atts.length) {
+    const last = $("#log").lastElementChild, row = mk("div", "thumbs");
+    row.style.marginBottom = "6px";
+    atts.forEach((a) => { const im = document.createElement("img"); im.src = a.thumb; im.alt = ""; row.appendChild(im); });
+    last.insertBefore(row, last.firstChild);
+  }
+  const imgs = atts.flatMap((a) => a.images);
+  history.push({ role: "user", content: atts.length ? "(I attached " + attDesc(atts) + ".) " + q : q });
   $("#send").disabled = true;
   $("#status").textContent = "JONAH_X is thinking…";
   try {
-    const { reply: raw, sources } = await call({ mode: "chat", messages: history, language: who() });
+    const msgs = history.map((m, i) => (i === history.length - 1 && imgs.length ? { ...m, images: imgs } : m));
+    const { reply: raw, sources } = await call({ mode: "chat", messages: msgs, language: who() });
     const reply = tidy(raw);
     history.push({ role: "assistant", content: reply, sources: sources && sources.length ? sources : undefined });
     saveChat();
@@ -723,6 +802,25 @@ function renderFarm() {
     const it = el("div", "item");
     it.append(el("h3", "", p.name), el("small", "", (p.crop ? p.crop + " · " : "") + when(p.ts)));
     if (p.notes) it.appendChild(el("p", "", p.notes));
+    const ir = p.irr || {};
+    it.appendChild(el("small", "", ir.every ? "💧 " + irrText(p) : "💧 No irrigation reminder yet"));
+    const rr = el("div", "row");
+    const ev = document.createElement("input"); ev.type = "number"; ev.min = 1; ev.max = 60; ev.placeholder = "days"; ev.value = ir.every || ""; ev.style.width = "84px"; ev.setAttribute("aria-label", "Irrigate every how many days");
+    const tm = document.createElement("input"); tm.type = "time"; tm.value = ir.time || "06:00"; tm.setAttribute("aria-label", "Reminder time");
+    const sv = el("button", "soft", "Save reminder"); sv.type = "button";
+    sv.onclick = () => {
+      const n = Math.round(+ev.value);
+      if (!(n >= 1 && n <= 60)) { toast("Type how many days between watering, for example 2."); return; }
+      p.irr = { every: n, time: tm.value || "06:00", last: ir.last || Date.now() };
+      store.set("jx_projects", projects); askNotify(); renderFarm(); checkReminders(); toast("💧 Reminder saved.");
+    };
+    rr.append(el("small", "", "Every"), ev, el("small", "", "days at"), tm, sv);
+    it.appendChild(rr);
+    if (ir.every) {
+      const done = el("button", "act", "💧 Mark irrigated now"); done.type = "button";
+      done.onclick = () => { p.irr.last = Date.now(); store.set("jx_projects", projects); renderFarm(); checkReminders(); toast("Marked. Next reminder set."); };
+      it.appendChild(done);
+    }
     const r = el("div", "row");
     const ask = el("button", "act", "Ask JONAH_X"); ask.type = "button";
     ask.onclick = () => { showTab("assistant"); $("#q").value = `About my farm project "${p.name}"${p.crop ? " (" + p.crop + ")" : ""}: `; $("#q").focus(); };
@@ -1048,6 +1146,60 @@ $("#rvVoice").onclick = () => (rover.voice ? voiceOff() : voiceOn());
 document.addEventListener("visibilitychange", () => { if (document.hidden && rover.on) { clearTimeout(rover.tm); holdStop(); } });
 window.addEventListener("pagehide", () => { if (rover.on) holdStop(); });
 
+// ---------- Irrigation reminders ----------
+function nextDue(p) {
+  const [h, m] = String(p.irr.time || "06:00").split(":").map(Number);
+  const d = new Date(p.irr.last || Date.now());
+  d.setDate(d.getDate() + p.irr.every); d.setHours(h || 0, m || 0, 0, 0);
+  return d.getTime();
+}
+function irrText(p) {
+  const nd = nextDue(p), base = "Every " + p.irr.every + " day" + (p.irr.every > 1 ? "s" : "") + " at " + (p.irr.time || "06:00");
+  return Date.now() >= nd ? base + " · DUE NOW (since " + when(nd) + ")" : base + " · next: " + when(nd);
+}
+function askNotify() { try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch {} }
+async function notify(t, b) {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const reg = navigator.serviceWorker && (await navigator.serviceWorker.getRegistration());
+    if (reg) reg.showNotification(t, { body: b, icon: "/jx-icon-192.png", vibrate: [200, 100, 200] });
+    else new Notification(t, { body: b });
+  } catch {}
+}
+const irrSeen = new Set(store.get("jx_irr_seen", []));
+function checkReminders() {
+  const now = Date.now(), b = $("#irrBanner");
+  const due = projects.filter((p) => p.irr && p.irr.every && now >= nextDue(p));
+  if (!due.length) { b.hidden = true; return due; }
+  b.querySelector("span").textContent = "💧 Time to irrigate: " + due.map((p) => p.name).join(", ") + ".";
+  b.hidden = false;
+  due.forEach((p) => {
+    const key = p.id + ":" + nextDue(p);
+    if (irrSeen.has(key)) return;
+    irrSeen.add(key); store.set("jx_irr_seen", [...irrSeen].slice(-100));
+    notify("💧 Time to irrigate", "Irrigate " + p.name + " now.");
+    try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {}
+    if (begun && !document.hidden && $("#speakBack").checked) speak("Time to irrigate " + p.name + ".");
+  });
+  return due;
+}
+$("#irrOpen").onclick = () => showTab("farm");
+setInterval(() => { if (begun) checkReminders(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && begun) checkReminders(); });
+
+// Greeting written on screen when you enter
+function afterEnter() {
+  const h = new Date().getHours(), tg = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening", n = userName();
+  const due = checkReminders();
+  let msg = tg + (n ? ", " + n : "") + "! 🌿";
+  if (due.length) msg += "\n💧 Time to irrigate: " + due.map((p) => p.name).join(", ") + ".";
+  else if (projects.some((p) => p.irr && p.irr.every)) msg += "\nNo irrigation is due right now.";
+  msg += "\nHow can I help on the farm today?";
+  const log = $("#log"), first = log.querySelector(".hello");
+  if (first && log.children.length === 1) first.remove();
+  add("bot", msg, "hello", true, null, true);
+}
+
 // Welcome
 const introText = (n) => "Welcome to Jonah X" + (n ? ", " + n : "") + ". I am your agricultural intelligence assistant. I can answer your farming questions, look at a plant through your camera and tell you what is wrong, and soon I will guide a rover around your farm. Let's begin.";
 let begun = false;
@@ -1065,14 +1217,15 @@ async function begin() {
   $("#orb")?.classList.remove("talk");
   await sleep(600);
   $("#splash")?.remove();
+  afterEnter();
 }
 $("#startBtn").onclick = begin;
 $("#splash").onclick = (e) => { if (e.target.id !== "skip" && e.target.id !== "nameIn") begin(); };
-$("#skip").onclick = () => { const nm = $("#nameIn").value.trim(); if (nm) { $("#myname").value = nm; saveSettings(); updateAvatar(); } stopSpeech(); $("#splash")?.remove(); };
+$("#skip").onclick = () => { const nm = $("#nameIn").value.trim(); if (nm) { $("#myname").value = nm; saveSettings(); updateAvatar(); } stopSpeech(); begun = true; $("#splash")?.remove(); afterEnter(); };
 
 // Plant Doctor
 let imageData = null;
-function shrink(file, max = 1024) {
+function shrink(file, max = 1024, q = 0.85) {
   return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => {
@@ -1080,7 +1233,7 @@ function shrink(file, max = 1024) {
       const c = document.createElement("canvas");
       c.width = img.width * k; c.height = img.height * k;
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      res(c.toDataURL("image/jpeg", 0.85));
+      res(c.toDataURL("image/jpeg", q));
     };
     img.onerror = rej;
     img.src = URL.createObjectURL(file);
