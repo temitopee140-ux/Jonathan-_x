@@ -163,7 +163,7 @@ ul.plan{padding-left:20px}
   <div class="orb" id="orb"><img src="/jx-logo.png" alt="JONAH_X logo"></div>
   <div id="splashText" aria-live="polite"></div>
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet JONAH_X</button>
-  <small style="opacity:.6">version 13</small>
+  <small style="opacity:.6">version 14</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -286,6 +286,10 @@ ul.plan{padding-left:20px}
     </div>
     <div class="fact"><b>Voice</b>
       <label class="row" style="gap:6px"><input type="checkbox" id="speakBack" checked> Read replies aloud</label>
+      <div class="row" style="gap:8px;margin-top:10px"><span>JONAH_X voice:</span>
+        <select id="voiceGender"><option value="female">Female</option><option value="male">Male</option></select>
+      </div>
+      <p class="sub" style="margin:4px 0 0;font-size:.85rem">The welcome intro always uses the male voice. If your phone has only one kind of voice, JONAH_X changes its pitch to sound different.</p>
       <button class="soft" id="testVoice" type="button" style="margin-top:8px">🔊 Test voice</button>
       <label class="row" style="gap:6px;margin-top:10px"><input type="checkbox" id="barge"> Let me interrupt calls by talking (experimental, best with earphones)</label>
     </div>
@@ -293,7 +297,7 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">JONAH_X · version 13</p>
+    <p class="status">JONAH_X · version 14</p>
   </section>
 
   <section id="rover">
@@ -356,10 +360,12 @@ if (S.lang) $("#lang").value = S.lang;
 if (S.speak === false) $("#speakBack").checked = false;
 if (S.barge) $("#barge").checked = true;
 if (S.name) $("#myname").value = S.name;
-const saveSettings = () => store.set("jx_settings", { lang: $("#lang").value, speak: $("#speakBack").checked, barge: $("#barge").checked, name: $("#myname").value.trim() });
+if (S.gender) $("#voiceGender").value = S.gender;
+const saveSettings = () => store.set("jx_settings", { lang: $("#lang").value, speak: $("#speakBack").checked, barge: $("#barge").checked, name: $("#myname").value.trim(), gender: $("#voiceGender").value });
 $("#lang").onchange = saveSettings;
 $("#speakBack").onchange = saveSettings;
 $("#barge").onchange = saveSettings;
+$("#voiceGender").onchange = () => { saveSettings(); voiceFailed = false; speak(($("#voiceGender").value === "male" ? "Hello, I am Jonah X, with the male voice." : "Hello, I am Jonah X, with the female voice."), "en-US"); };
 $("#myname").oninput = () => { saveSettings(); updateAvatar(); };
 
 // Work offline: save the app on the phone so it opens without internet
@@ -511,10 +517,15 @@ async function typeInto(el, text, ms = 30, tick) {
 let voices = [], voiceFailed = false;
 function loadVoices() { voices = speechSynthesis.getVoices(); }
 if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
-function pickVoice(lang) {
+const FEMALE_RE = /female|samantha|zira|susan|hazel|karen|moira|tessa|fiona|victoria|serena|kate|allison|ava|joanna|salli|amy|emma|google us english/i;
+const MALE_RE = /(?<!fe)male|david|mark\b|daniel|james|george|alex\b|fred|ryan|thomas|rishi|ravi|guy|brian|matthew|joey|aaron|arthur/i;
+function pickVoice(lang, gender) {
   const base = lang.slice(0, 2).toLowerCase();
   const m = voices.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(base));
-  return m.find((v) => /female|google|samantha|zira|natural/i.test(v.name)) || m[0] || null;
+  const want = gender === "male" ? MALE_RE : FEMALE_RE, other = gender === "male" ? FEMALE_RE : MALE_RE;
+  const exact = m.find((v) => want.test(v.name));
+  if (exact) return { v: exact, exact: true };
+  return { v: m.find((v) => !other.test(v.name)) || m[0] || null, exact: false };
 }
 let voiceNoteUp = false;
 function hideVoiceNote() { if (voiceNoteUp) $("#toast").style.display = "none"; voiceNoteUp = false; }
@@ -527,17 +538,17 @@ function showVoiceNote(msg) {
 }
 const splitParts = (t) => t.match(/[^.!?]+[.!?]*\s*/g) || [t];
 function stopSpeech() { try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch {} }
-function speak(text, lang, hooks) {
-  return speakInner(text, lang, hooks || {}).catch(() => { voiceFailed = true; });
+function speak(text, lang, hooks, gender) {
+  return speakInner(text, lang, hooks || {}, gender || $("#voiceGender").value).catch(() => { voiceFailed = true; });
 }
-function speakInner(text, lang, hooks) {
+function speakInner(text, lang, hooks, gender) {
   return new Promise((res) => {
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") { if (!voiceFailed) { voiceFailed = true; showVoiceNote(); } return res(); }
     // Start inside the tap so the browser allows sound
     if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
     if (speechSynthesis.paused) speechSynthesis.resume();
     lang = lang || langCode();
-    const voice = pickVoice(lang);
+    const pick = pickVoice(lang, gender), voice = pick.v;
     if (!voice && voices.length && !/^en/i.test(lang)) {
       showVoiceNote("🔇 This phone has no " + langName() + " voice, so JONAH_X will show text only.");
       return res();
@@ -549,6 +560,7 @@ function speakInner(text, lang, hooks) {
       u.lang = voice ? voice.lang : lang;
       if (voice) u.voice = voice;
       u.rate = 0.95;
+      u.pitch = pick.exact ? 1 : (gender === "male" ? 0.6 : 1.12);
       u.onstart = () => { started = true; voiceFailed = false; hideVoiceNote(); if (hooks.start) hooks.start(i); };
       u.onboundary = (e) => { if (hooks.boundary) hooks.boundary(i, e.charIndex); };
       u.onend = () => { if (hooks.end) hooks.end(i); if (i === parts.length - 1) res(); };
@@ -564,8 +576,8 @@ function speakInner(text, lang, hooks) {
 }
 
 // Speak and type together: letters appear one by one while the voice reads
-async function talkType(el, text, lang, tick, ms = 62, spoken) {
-  const sp = speak(spoken == null ? text : spoken, lang);
+async function talkType(el, text, lang, tick, ms = 62, spoken, gender) {
+  const sp = speak(spoken == null ? text : spoken, lang, undefined, gender);
   await typeInto(el, text, ms, tick);
   await Promise.race([sp, sleep(25000)]);
 }
@@ -1038,7 +1050,7 @@ async function begin() {
   $("#orb").classList.add("talk");
   const t = $("#splashText");
   t.classList.add("caret");
-  await Promise.race([talkType(t, INTRO, "en-US"), sleep(30000)]);
+  await Promise.race([talkType(t, INTRO, "en-US", undefined, undefined, undefined, "male"), sleep(30000)]);
   $("#orb")?.classList.remove("talk");
   await sleep(600);
   $("#splash")?.remove();
