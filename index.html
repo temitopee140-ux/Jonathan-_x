@@ -88,6 +88,21 @@ textarea{font:inherit;padding:12px 14px;border:1px solid var(--line);border-radi
 .pic img{max-width:100%;border-radius:12px;display:block;min-height:60px;background:#dfe9e1}
 .pic small{display:block;color:var(--muted);margin:4px 0}
 .savebtn{display:block;border:0;background:transparent;font-size:.85rem;color:var(--muted);padding:6px 0 0}
+[hidden]{display:none!important}
+.pill[data-tone=ok]{background:#d8f0e0;color:#14532d}
+.pill[data-tone=bad]{background:#fde3e0;color:#9b2c1d}
+.rvcam{position:relative;background:#0b1f14;border-radius:14px;overflow:hidden;aspect-ratio:16/9;margin:10px 0}
+.rvcam video,.rvcam img{width:100%;height:100%;object-fit:cover;display:block}
+#rvCamNote{position:absolute;inset:0;display:grid;place-items:center;color:#9fb8a7;text-align:center;padding:12px}
+.rvalert{background:#fdf0dc;border:1px solid #efc98a;color:#7a4a05;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:.92rem}
+#rvSim{position:absolute;right:8px;bottom:8px;width:42%;border-radius:10px;background:rgba(238,245,239,.92);border:1px solid var(--line)}
+.dp{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,64px);gap:8px;max-width:290px;margin:10px auto}
+.dp button{border:0;border-radius:16px;background:var(--mist);color:var(--deep);font-size:1.8rem;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dp button:active:not(:disabled){background:var(--leaf);color:#fff}
+.dp button:disabled{opacity:.4}
+.dp .stop{background:#c0392b;color:#fff;font-size:1rem;font-weight:700}
+details{margin:12px 0}
+summary{padding:8px 0}
 #toast{position:fixed;left:12px;right:12px;bottom:16px;z-index:80;background:#3a2a12;color:#fff;border-radius:14px;padding:12px 14px;font-size:.92rem;display:none}
 label.soft{display:inline-block;border-radius:14px;padding:10px 14px;background:var(--mist);color:var(--ink);font-weight:600}
 button.soft{font:inherit;font-weight:600;border:0;border-radius:14px;padding:10px 14px;background:var(--mist);color:var(--ink)}
@@ -148,7 +163,7 @@ ul.plan{padding-left:20px}
   <div class="orb" id="orb"><img src="/jx-logo.png" alt="JONAH_X logo"></div>
   <div id="splashText" aria-live="polite"></div>
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet JONAH_X</button>
-  <small style="opacity:.6">version 12</small>
+  <small style="opacity:.6">version 13</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -278,19 +293,47 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">JONAH_X · version 12</p>
+    <p class="status">JONAH_X · version 13</p>
   </section>
 
   <section id="rover">
     <h2>Rover</h2>
-    <p class="sub">The four-wheel inspection rover is the next phase.</p>
-    <div class="note">Not connected yet. When the Raspberry Pi Pico WH controller is ready, this tab will show the rover's live status and let JONAH_X send it to a plant.</div>
-    <ul class="plan">
-      <li>Phone mounted on the rover as its camera</li>
-      <li>Pico WH drives the four motors and reads sensors</li>
-      <li>Rover moves to a leaf, stops, and JONAH_X diagnoses it</li>
-      <li>Farmers watch results on their own phones</li>
-    </ul>
+    <p class="sub" style="margin-bottom:8px">Hold an arrow to move. Let go and it stops.</p>
+    <div class="row" style="justify-content:space-between">
+      <span class="pill" id="rvStatus">Off</span>
+      <button class="act" id="rvActivate" type="button">Activate Rover</button>
+    </div>
+    <div class="rvcam">
+      <video id="rvVideo" playsinline muted autoplay hidden></video>
+      <img id="rvImg" alt="Rover camera" hidden>
+      <div id="rvCamNote">Camera off</div>
+      <canvas id="rvSim" width="300" height="200" hidden aria-label="Practice rover view"></canvas>
+    </div>
+    <div id="rvAlert" class="rvalert" hidden>⚠️ Obstacle close. Forward is stopped. You can still turn or reverse.</div>
+    <div class="dp" role="group" aria-label="Rover controls">
+      <button data-dir="forward" style="grid-area:1/2" aria-label="Forward" disabled>▲</button>
+      <button data-dir="left" style="grid-area:2/1" aria-label="Left" disabled>◀</button>
+      <button id="rvStop" class="stop" style="grid-area:2/2" type="button" aria-label="Stop">STOP</button>
+      <button data-dir="right" style="grid-area:2/3" aria-label="Right" disabled>▶</button>
+      <button data-dir="back" style="grid-area:3/2" aria-label="Back" disabled>▼</button>
+    </div>
+    <div class="fact"><b>Speed <span id="rvSpeedVal">60%</span></b>
+      <input type="range" id="rvSpeed" min="30" max="100" value="60" style="width:100%" disabled>
+    </div>
+    <div class="row">
+      <button class="soft" id="rvVoice" type="button" disabled>🎙️ Voice control: off</button>
+      <button class="soft" id="rvObst" type="button">Simulate obstacle</button>
+    </div>
+    <p class="status" id="rvHeard">Voice words: forward, back, left, right, stop.</p>
+    <details>
+      <summary><b>Connection (for the real rover)</b></summary>
+      <label class="row" style="gap:6px;margin:10px 0"><input type="checkbox" id="rvPractice" checked> Practice mode (no real rover)</label>
+      <input type="text" id="rvIp" placeholder="Rover address, e.g. 192.168.1.50" style="width:100%;margin-bottom:8px">
+      <input type="text" id="rvCamUrl" placeholder="Camera link (optional, for later)" style="width:100%;margin-bottom:8px">
+      <button class="soft" id="rvTest" type="button">Test connection</button>
+      <p class="status">The real rover needs Chrome's "Insecure content" allowed for this site. I'll walk you through it when we connect the Pico.</p>
+    </details>
+    <p class="status">Auto patrol comes later. For now it is manual only.</p>
   </section>
 </main>
 
@@ -337,6 +380,7 @@ function closeDrawer() {
   $("#menuBtn").setAttribute("aria-expanded", "false");
 }
 function showTab(id) {
+  try { if (id !== "rover" && rover.on) roverDeactivate(); } catch {}
   document.querySelectorAll("#drawer .navitem").forEach((x) => x.classList.toggle("active", x.dataset.tab === id));
   document.querySelectorAll("section").forEach((x) => x.classList.toggle("on", x.id === id));
   const draw = { farm: renderFarm, library: renderLibrary, history: renderHistory }[id];
@@ -822,6 +866,167 @@ function watchInterrupt(spoken) {
   out.stop = () => { alive = false; try { if (r) r.abort(); } catch {} };
   return out;
 }
+
+// ---------- Rover: manual drive ----------
+// Messages the real rover (Pico W) will understand (we write that part later):
+//   GET http://<rover>/drive?dir=forward|back|left|right&speed=30-100   (sent every 250 ms while a button is held)
+//   GET http://<rover>/stop
+//   GET http://<rover>/status  ->  {"ok":true,"distance_cm":85}
+// The rover must stop by itself if no command arrives for about 600 ms.
+const rover = { on: false, practice: true, ip: "", speed: 60, dir: "stop", timer: null, tm: null, poll: null, cam: null, voice: null, obstacle: false, near: false, sim: { x: 150, y: 165, a: -Math.PI / 2, last: 0 } };
+const RS = store.get("jx_rover", {});
+rover.ip = RS.ip || ""; rover.practice = RS.practice !== false; rover.speed = RS.speed || 60;
+$("#rvIp").value = rover.ip; $("#rvPractice").checked = rover.practice; $("#rvSpeed").value = rover.speed; $("#rvSpeedVal").textContent = rover.speed + "%"; $("#rvCamUrl").value = RS.cam || "";
+const saveRover = () => store.set("jx_rover", { ip: rover.ip, practice: rover.practice, speed: rover.speed, cam: $("#rvCamUrl").value.trim() });
+const rvStatus = (text, tone) => { const p = $("#rvStatus"); p.textContent = text; p.dataset.tone = tone || ""; };
+const rvAlert = (show) => { $("#rvAlert").hidden = !show; };
+const dirButtons = () => document.querySelectorAll(".dp button[data-dir]");
+function setControls() {
+  dirButtons().forEach((b) => (b.disabled = !rover.on));
+  $("#rvSpeed").disabled = !rover.on; $("#rvVoice").disabled = !rover.on;
+}
+function roverSend(dir) {
+  if (dir === "forward" && rover.near) dir = "stop";
+  if (rover.practice) { rover.dir = dir; return; }
+  if (!rover.ip) return;
+  const base = "http://" + rover.ip;
+  const url = dir === "stop" ? base + "/stop" : base + "/drive?dir=" + dir + "&speed=" + rover.speed;
+  fetch(url, { mode: "no-cors", cache: "no-store" }).catch(() => rvStatus("Can't reach the rover", "bad"));
+}
+function holdStart(dir) {
+  if (!rover.on) return;
+  clearInterval(rover.timer);
+  rover.dir = dir; roverSend(dir);
+  rover.timer = setInterval(() => roverSend(dir), 250);
+}
+function holdStop() { clearInterval(rover.timer); rover.timer = null; rover.dir = "stop"; roverSend("stop"); }
+function timedMove(dir, ms) { clearTimeout(rover.tm); holdStart(dir); rover.tm = setTimeout(holdStop, ms); }
+
+// Practice rover (a small pretend rover on screen)
+const OBST = { x: 110, y: 30, w: 80, h: 30 };
+function simDistance() {
+  const s = rover.sim, px = s.x + Math.cos(s.a) * 18, py = s.y + Math.sin(s.a) * 18;
+  const dx = Math.max(OBST.x - px, 0, px - (OBST.x + OBST.w)), dy = Math.max(OBST.y - py, 0, py - (OBST.y + OBST.h));
+  return Math.hypot(dx, dy);
+}
+function simDraw() {
+  const cx = $("#rvSim").getContext("2d"), s = rover.sim;
+  cx.clearRect(0, 0, 300, 200);
+  cx.strokeStyle = "#d3e1d6"; cx.lineWidth = 1;
+  for (let i = 0; i <= 300; i += 30) { cx.beginPath(); cx.moveTo(i, 0); cx.lineTo(i, 200); cx.stroke(); }
+  for (let j = 0; j <= 200; j += 30) { cx.beginPath(); cx.moveTo(0, j); cx.lineTo(300, j); cx.stroke(); }
+  if (rover.obstacle) { cx.fillStyle = "#c0392b"; cx.fillRect(OBST.x, OBST.y, OBST.w, OBST.h); }
+  cx.save(); cx.translate(s.x, s.y); cx.rotate(s.a);
+  cx.fillStyle = "#1f6b45"; cx.fillRect(-18, -12, 36, 24);
+  cx.fillStyle = "#fff"; cx.beginPath(); cx.moveTo(18, 0); cx.lineTo(6, -8); cx.lineTo(6, 8); cx.fill();
+  cx.restore();
+}
+function simFrame(t) {
+  if (!rover.on || !rover.practice) return;
+  const s = rover.sim, dt = Math.min(0.05, (t - (s.last || t)) / 1000); s.last = t;
+  const f = rover.speed / 60, d = rover.dir;
+  if (d === "left") s.a -= 1.6 * f * dt;
+  if (d === "right") s.a += 1.6 * f * dt;
+  let mv = d === "forward" ? 1 : d === "back" ? -1 : 0;
+  rover.near = rover.obstacle && simDistance() < 45;
+  rvAlert(rover.near);
+  if (mv === 1 && rover.near) mv = 0;
+  s.x = Math.min(280, Math.max(20, s.x + Math.cos(s.a) * 85 * f * mv * dt));
+  s.y = Math.min(180, Math.max(20, s.y + Math.sin(s.a) * 85 * f * mv * dt));
+  simDraw();
+  requestAnimationFrame(simFrame);
+}
+
+// Camera (your phone's camera for now; a camera link can be used later)
+async function camStart() {
+  const url = $("#rvCamUrl").value.trim();
+  if (url) { $("#rvImg").src = url; $("#rvImg").hidden = false; $("#rvVideo").hidden = true; $("#rvCamNote").hidden = true; return; }
+  try {
+    rover.cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    const v = $("#rvVideo"); v.srcObject = rover.cam; v.hidden = false; $("#rvImg").hidden = true; $("#rvCamNote").hidden = true;
+    await v.play().catch(() => {});
+  } catch { $("#rvCamNote").hidden = false; $("#rvCamNote").textContent = "Camera isn't available here. Driving still works."; }
+}
+function camStop() {
+  if (rover.cam) rover.cam.getTracks().forEach((t) => t.stop());
+  rover.cam = null; $("#rvVideo").srcObject = null; $("#rvVideo").hidden = true;
+  $("#rvImg").removeAttribute("src"); $("#rvImg").hidden = true;
+  $("#rvCamNote").hidden = false; $("#rvCamNote").textContent = "Camera off";
+}
+
+async function pollStatus() {
+  if (!rover.ip) return;
+  try {
+    const j = await (await fetch("http://" + rover.ip + "/status", { cache: "no-store" })).json();
+    rvStatus("Connected" + (j.distance_cm != null ? " · " + Math.round(j.distance_cm) + " cm ahead" : ""), "ok");
+    rover.near = j.distance_cm != null && j.distance_cm < 20;
+    rvAlert(rover.near);
+    if (rover.near && rover.dir === "forward") holdStop();
+  } catch { rvStatus("Not connected", "bad"); }
+}
+async function roverActivate() {
+  rover.on = true; setControls();
+  $("#rvActivate").textContent = "Deactivate";
+  await camStart();
+  if (!rover.on) return;
+  if (rover.practice) {
+    rvStatus("Practice mode", "ok"); $("#rvSim").hidden = false; rover.sim.last = 0; simDraw(); requestAnimationFrame(simFrame);
+  } else {
+    $("#rvSim").hidden = true;
+    if (!rover.ip) rvStatus("Add the rover address under Connection", "bad");
+    else { rvStatus("Connecting…"); pollStatus(); rover.poll = setInterval(pollStatus, 1000); }
+  }
+}
+function roverDeactivate() {
+  clearTimeout(rover.tm); holdStop(); voiceOff();
+  rover.on = false; clearInterval(rover.poll); camStop(); setControls();
+  rover.near = false; rvAlert(false); $("#rvSim").hidden = true;
+  $("#rvActivate").textContent = "Activate Rover"; rvStatus("Off", "");
+}
+$("#rvActivate").onclick = () => (rover.on ? roverDeactivate() : roverActivate());
+
+dirButtons().forEach((b) => {
+  const go = (e) => { e.preventDefault(); holdStart(b.dataset.dir); };
+  const end = (e) => { e.preventDefault(); if (rover.dir === b.dataset.dir) holdStop(); };
+  b.addEventListener("pointerdown", go);
+  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => b.addEventListener(ev, end));
+  b.addEventListener("contextmenu", (e) => e.preventDefault());
+});
+$("#rvStop").onclick = () => { clearTimeout(rover.tm); holdStop(); };
+$("#rvSpeed").oninput = () => { rover.speed = +$("#rvSpeed").value; $("#rvSpeedVal").textContent = rover.speed + "%"; saveRover(); };
+$("#rvObst").onclick = () => { rover.obstacle = !rover.obstacle; $("#rvObst").textContent = rover.obstacle ? "Remove obstacle" : "Simulate obstacle"; if (!rover.practice) toast("The obstacle simulator works in practice mode only."); else if (rover.on) simDraw(); };
+$("#rvPractice").onchange = () => { rover.practice = $("#rvPractice").checked; saveRover(); if (rover.on) roverDeactivate(); };
+$("#rvIp").oninput = () => { rover.ip = $("#rvIp").value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, ""); saveRover(); };
+$("#rvCamUrl").oninput = saveRover;
+$("#rvTest").onclick = async () => { if (!rover.ip) { toast("Type the rover address first."); return; } rvStatus("Testing…"); await pollStatus(); };
+
+// Voice control (short moves, and "stop" always works)
+function handleVoice(t) {
+  $("#rvHeard").textContent = "Heard: " + t.trim();
+  if (/\b(stop|halt|wait|freeze)\b/.test(t)) { clearTimeout(rover.tm); holdStop(); return; }
+  if (/\bleft\b/.test(t)) timedMove("left", 700);
+  else if (/\bright\b/.test(t)) timedMove("right", 700);
+  else if (/\b(back|backward|backwards|reverse)\b/.test(t)) timedMove("back", 1500);
+  else if (/\b(forward|ahead|straight|go|move)\b/.test(t)) timedMove("forward", 1500);
+}
+function voiceOn() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast("Voice control needs Chrome's speech recognition."); return; }
+  const r = new SR();
+  r.lang = "en-US"; r.continuous = true; r.interimResults = false;
+  r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) handleVoice(e.results[i][0].transcript.toLowerCase()); };
+  r.onend = () => { if (rover.voice === r) { try { r.start(); } catch {} } };
+  r.onerror = (ev) => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { voiceOff(); toast("Microphone is blocked. Allow it in Chrome settings."); } };
+  rover.voice = r;
+  try { r.start(); } catch {}
+  $("#rvVoice").textContent = "🎙️ Voice control: ON";
+}
+function voiceOff() { const r = rover.voice; rover.voice = null; try { if (r) r.abort(); } catch {} $("#rvVoice").textContent = "🎙️ Voice control: off"; }
+$("#rvVoice").onclick = () => (rover.voice ? voiceOff() : voiceOn());
+
+// Safety: stop whenever the screen is left or the app goes to the background
+document.addEventListener("visibilitychange", () => { if (document.hidden && rover.on) { clearTimeout(rover.tm); holdStop(); } });
+window.addEventListener("pagehide", () => { if (rover.on) holdStop(); });
 
 // Welcome
 const INTRO = "Welcome to Jonah X. I am your agricultural intelligence assistant. I can answer your farming questions, look at a plant through your camera and tell you what is wrong, and soon I will guide a rover around your farm. Let's begin.";
