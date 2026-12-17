@@ -163,8 +163,9 @@ ul.plan{padding-left:20px}
   <div class="orb" id="orb"><img src="/jx-logo.png" alt="JONAH_X logo"></div>
   <div id="splashText" aria-live="polite"></div>
   <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
+  <input type="text" id="nameIn" placeholder="Your name (so I can greet you)" autocomplete="given-name" style="width:min(80vw,320px);text-align:center;background:rgba(255,255,255,.95)">
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet JONAH_X</button>
-  <small style="opacity:.6">version 15</small>
+  <small style="opacity:.6">version 16</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -298,7 +299,7 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">JONAH_X · version 15</p>
+    <p class="status">JONAH_X · version 16</p>
   </section>
 
   <section id="rover">
@@ -350,7 +351,11 @@ const langName = () => $("#lang").value.split("|")[0];
 const langCode = () => $("#lang").value.split("|")[1];
 const tidy = (t) => String(t).split(/(```[\s\S]*?```)/g).map((p, i) => (i % 2 ? p : p.replace(/\*\*|__/g, "").replace(/^#{1,6}\s*/gm, "").replace(/^\s*[*-]\s+/gm, "• ").replace(/`/g, ""))).join("").trim();
 const pn = (g) => ((g || $("#voiceGender").value) === "male" ? "Jonah X" : "Sarah X");
-const who = (extra) => langName() + ". Your name is " + pn() + ", the AI agricultural assistant. Never call yourself " + (pn() === "Jonah X" ? "Sarah X" : "Jonah X") + (extra ? ". " + extra : "");
+const userName = () => ($("#myname").value || "").trim();
+const who = (extra) => langName() + ". Your name is " + pn() + ", the AI agricultural assistant. Never call yourself " + (pn() === "Jonah X" ? "Sarah X" : "Jonah X")
+  + (userName() ? ". The person you are talking to is called " + userName() + ". Use their name naturally now and then, not in every reply" : "")
+  + ". You are an AI assistant built into this farming app. If asked who made you, say you are an AI assistant inside this app. Never claim to be human, never say you were not built on AI, and never invent facts about yourself, your makers, or where the user lives"
+  + (extra ? ". " + extra : "");
 
 // Saved settings and data live on this phone only
 const store = {
@@ -361,7 +366,7 @@ const S = store.get("jx_settings", {});
 if (S.lang) $("#lang").value = S.lang;
 if (S.speak === false) $("#speakBack").checked = false;
 if (S.barge) $("#barge").checked = true;
-if (S.name) $("#myname").value = S.name;
+if (S.name) { $("#myname").value = S.name; $("#nameIn").value = S.name; }
 if (S.gender) $("#voiceGender").value = S.gender;
 const saveSettings = () => store.set("jx_settings", { lang: $("#lang").value, speak: $("#speakBack").checked, barge: $("#barge").checked, name: $("#myname").value.trim(), gender: $("#voiceGender").value });
 $("#lang").onchange = saveSettings;
@@ -807,7 +812,7 @@ async function startCall() {
   const ct = $("#callText");
   ct.textContent = ""; delete ct.dataset.stop;
   setState("JONAH_X is speaking…", "talk");
-  await talkType(ct, "Hi, this is " + pn() + ". How can I help you today?", undefined, null, 50);
+  await talkType(ct, "Hi" + (userName() ? " " + userName() : "") + ", this is " + pn() + ". How can I help you today?", undefined, null, 50);
   let errors = 0, pending = "";
   while (callOn) {
     if (muted) { setState("Muted", ""); await sleep(300); continue; }
@@ -1044,23 +1049,26 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && rov
 window.addEventListener("pagehide", () => { if (rover.on) holdStop(); });
 
 // Welcome
-const INTRO = "Welcome to Jonah X. I am your agricultural intelligence assistant. I can answer your farming questions, look at a plant through your camera and tell you what is wrong, and soon I will guide a rover around your farm. Let's begin.";
+const introText = (n) => "Welcome to Jonah X" + (n ? ", " + n : "") + ". I am your agricultural intelligence assistant. I can answer your farming questions, look at a plant through your camera and tell you what is wrong, and soon I will guide a rover around your farm. Let's begin.";
 let begun = false;
 async function begin() {
   if (begun) return;
   begun = true;
+  const nm = $("#nameIn").value.trim();
+  if (nm) { $("#myname").value = nm; saveSettings(); updateAvatar(); }
+  $("#nameIn").hidden = true;
   $("#startBtn").hidden = true;
   $("#orb").classList.add("talk");
   const t = $("#splashText");
   t.classList.add("caret");
-  await Promise.race([talkType(t, INTRO, "en-US", undefined, undefined, undefined, "male"), sleep(30000)]);
+  await Promise.race([talkType(t, introText(nm), "en-US", undefined, undefined, undefined, "male"), sleep(30000)]);
   $("#orb")?.classList.remove("talk");
   await sleep(600);
   $("#splash")?.remove();
 }
 $("#startBtn").onclick = begin;
-$("#splash").onclick = (e) => { if (e.target.id !== "skip") begin(); };
-$("#skip").onclick = () => { stopSpeech(); $("#splash")?.remove(); };
+$("#splash").onclick = (e) => { if (e.target.id !== "skip" && e.target.id !== "nameIn") begin(); };
+$("#skip").onclick = () => { const nm = $("#nameIn").value.trim(); if (nm) { $("#myname").value = nm; saveSettings(); updateAvatar(); } stopSpeech(); $("#splash")?.remove(); };
 
 // Plant Doctor
 let imageData = null;
