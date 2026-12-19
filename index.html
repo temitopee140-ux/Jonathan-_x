@@ -212,7 +212,7 @@ ul.plan{padding-left:20px}
   <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
   <input type="text" id="nameIn" placeholder="Your name (so I can greet you)" autocomplete="given-name" style="width:min(80vw,320px);text-align:center;background:rgba(255,255,255,.95)">
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet JONAH_X</button>
-  <small style="opacity:.6">version 19</small>
+  <small style="opacity:.6">version 20</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -358,7 +358,7 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">JONAH_X · version 19</p>
+    <p class="status">JONAH_X · version 20</p>
   </section>
 
   <section id="rover">
@@ -634,7 +634,12 @@ async function call(payload) {
     throw new Error(data.error + " Tap Upgrade to continue now, or come back tomorrow.");
   }
   if (!r.ok) throw new Error(data.error || "Something went wrong.");
-  if (data.usage) setUsage(data.usage);
+  if (data.usage) {
+    setUsage(data.usage);
+    // The last free message was just used: show the upgrade window on the chat screen
+    const u = data.usage;
+    if (!u.paid && u.limit != null && u.used >= u.limit && !callOn) setTimeout(() => openPay("You have used your " + u.limit + " free messages for today."), 2500);
+  }
   return data;
 }
 
