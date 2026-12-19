@@ -150,6 +150,20 @@ ul.plan{padding-left:20px}
 .flash.go{animation:fl .45s}
 @keyframes fl{0%{opacity:.9}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.orb,.frame i,.caret::after,.flash{animation:none!important}}
+#acct{position:fixed;inset:0;z-index:60;background:rgba(10,30,20,.6);display:none;align-items:center;justify-content:center;padding:16px}
+#acct.on{display:flex}
+#acct .box{background:#fff;border-radius:20px;padding:20px;width:100%;max-width:420px;max-height:92vh;overflow-y:auto}
+#acct h3{margin:0 0 6px;font-size:1.25rem}
+#acct input{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:14px;margin:6px 0}
+#acct .aerr{color:var(--warn);font-size:.9rem;min-height:1.3em;margin:4px 0}
+#acct .big{width:100%;margin-top:8px}
+#acct .mbox{background:var(--mist);border-radius:14px;padding:12px 14px;line-height:1.6;margin:8px 0}
+#acct .mnum{font-size:1.5rem;letter-spacing:.04em}
+#acct .tabs{display:flex;gap:8px;margin:10px 0}
+#acct .tabs button{flex:1}
+#acct .tabs button.on{background:var(--deep);color:#fff}
+#acct .price{font-size:1.6rem;font-weight:700;color:var(--deep);margin:6px 0}
+.usage{font-size:.85rem;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -163,6 +177,34 @@ ul.plan{padding-left:20px}
     <button id="endBtn" type="button" aria-label="End call">✕</button>
   </div>
 </div>
+<div id="acct" role="dialog" aria-label="Account"><div class="box">
+  <h3 id="acTitle">Sign in</h3>
+  <p class="sub" id="acSub"></p>
+  <div id="acForm">
+    <div class="tabs"><button class="soft on" id="acTabUp" type="button">Create account</button><button class="soft" id="acTabIn" type="button">Sign in</button></div>
+    <input type="email" id="acEmail" placeholder="Email" autocomplete="email" inputmode="email">
+    <input type="password" id="acPw" placeholder="Password (6+ characters)" autocomplete="current-password">
+    <div class="aerr" id="acErr" aria-live="polite"></div>
+    <button class="act big" id="acGo" type="button">Continue</button>
+  </div>
+  <div id="acPay" hidden>
+    <div class="price" id="acPrice"></div>
+    <p class="sub" id="acPlan"></p>
+    <div id="acManual" hidden>
+      <div class="mbox">Send <b id="mAmt"></b> to:<br><b class="mnum" id="mNum"></b> <span id="mBank"></span><br><span id="mName"></span><br><small>In the remark, write your email: <b id="mEmail"></b></small></div>
+      <button class="soft big" id="mCopy" type="button" style="width:100%;margin-top:8px">Copy account number</button>
+      <div id="mForm">
+        <input type="text" id="mNote" placeholder="Your OPay name or transaction no." maxlength="120">
+        <button class="act big" id="mSend" type="button">I have sent the money</button>
+      </div>
+      <p class="sub" id="mWait" hidden>✅ Thank you! We are checking your payment. This usually takes a short while. Your plan starts as soon as it is approved.</p>
+    </div>
+    <div class="aerr" id="acPayErr" aria-live="polite"></div>
+    <button class="act big" id="acPayBtn" type="button">Pay with Paystack</button>
+    <button class="soft big" id="acCheck" type="button" style="width:100%;margin-top:8px">I have paid, check now</button>
+  </div>
+  <button class="soft big" id="acClose" type="button" style="width:100%;margin-top:8px">Close</button>
+</div></div>
 <div id="splash" role="dialog" aria-label="Welcome">
   <button class="soft" id="skip" type="button">Skip</button>
   <div class="orb" id="orb"><img src="/jx-logo.png" alt="JONAH_X logo"></div>
@@ -170,7 +212,7 @@ ul.plan{padding-left:20px}
   <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
   <input type="text" id="nameIn" placeholder="Your name (so I can greet you)" autocomplete="given-name" style="width:min(80vw,320px);text-align:center;background:rgba(255,255,255,.95)">
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet JONAH_X</button>
-  <small style="opacity:.6">version 18</small>
+  <small style="opacity:.6">version 19</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -194,6 +236,7 @@ ul.plan{padding-left:20px}
 <aside id="drawer" aria-label="Menu" inert>
   <div class="dhead"><strong>JONAH_X</strong><button class="hbtn dark" id="dclose" type="button" aria-label="Close menu">✕</button></div>
   <input type="text" id="dq" placeholder="🔍 Search chats">
+  <div class="usage" id="usageDrawer" style="padding:6px 16px"></div>
   <div class="dnav">
     <button class="navitem active" data-tab="assistant" type="button"><span>💬</span>AI Assistant</button>
     <button class="navitem" data-tab="doctor" type="button"><span>🌿</span>Plant Doctor</button>
@@ -285,6 +328,13 @@ ul.plan{padding-left:20px}
     <div class="fact"><b>Your name</b>
       <input type="text" id="myname" placeholder="e.g. Temitope" style="width:100%">
     </div>
+    <div class="fact"><b>Account</b>
+      <div class="usage" id="acctInfo">Not signed in.</div>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <button class="act" id="acctUp" type="button">Upgrade</button>
+        <button class="soft" id="acctOut" type="button">Sign out</button>
+      </div>
+    </div>
     <div class="fact"><b>Language</b>
       <select id="lang">
         <option value="English|en-NG">English</option>
@@ -308,7 +358,7 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">JONAH_X · version 18</p>
+    <p class="status">JONAH_X · version 19</p>
   </section>
 
   <section id="rover">
@@ -416,10 +466,157 @@ $("#dclose").onclick = closeDrawer;
 $("#scrim").onclick = closeDrawer;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
+// Account, daily limit and payment
+const ACC = "/api/account";
+let auth = store.get("jx_auth", null);
+let usage = null;
+const naira = (n) => "₦" + Number(n).toLocaleString("en-NG");
+function setUsage(u) {
+  if (!u) return;
+  usage = Object.assign(usage || {}, u);
+  store.set("jx_usage", usage);
+  paintAccount();
+}
+function paintAccount() {
+  const info = $("#acctInfo"), dr = $("#usageDrawer");
+  if (!auth) { info.textContent = "Not signed in."; dr.textContent = ""; $("#acctUp").hidden = true; $("#acctOut").hidden = true; return; }
+  $("#acctOut").hidden = false;
+  const u = usage || {};
+  const left = u.limit != null ? Math.max(0, u.limit - (u.used || 0)) : null;
+  let t = auth.email;
+  if (left != null) t += " · " + left + " of " + u.limit + " messages left today";
+  if (u.paid && u.paidUntil) t += " · Paid plan until " + new Date(u.paidUntil).toLocaleDateString("en-NG", { day: "numeric", month: "short" });
+  info.textContent = t;
+  dr.textContent = left != null ? "💬 " + left + " messages left today" + (u.paid ? " (paid)" : "") : "";
+  $("#acctUp").hidden = false;
+  $("#acctUp").textContent = u.paid ? "Extend plan" : "Upgrade";
+}
+function saveAuth(a) { auth = a; store.set("jx_auth", a); }
+async function acc(action, extra) {
+  let r;
+  try {
+    r = await fetch(ACC, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, auth ? { Authorization: "Bearer " + auth.token } : {}), body: JSON.stringify(Object.assign({ action }, extra || {})) });
+  } catch { throw new Error("No internet connection."); }
+  let d; try { d = JSON.parse(await r.text()); } catch { throw new Error("The account service is not deployed yet."); }
+  if (r.status === 401 && d.code === "auth") { saveAuth(null); paintAccount(); }
+  if (!r.ok) { const e = new Error(d.error || "Something went wrong."); e.status = r.status; throw e; }
+  return d;
+}
+let acMode = "signup";
+function acShow(kind, msg) {
+  // kind: "signin" shows the form, "pay" shows the payment panel
+  $("#acct").classList.add("on");
+  const pay = kind === "pay";
+  $("#acForm").hidden = pay; $("#acPay").hidden = !pay;
+  $("#acErr").textContent = ""; $("#acPayErr").textContent = "";
+  if (pay) {
+    const u = usage || {};
+    $("#acTitle").textContent = u.paid ? "Extend your plan" : "You have used your free messages";
+    $("#acSub").textContent = msg || "";
+    $("#acPrice").textContent = naira(u.price || 2000) + " for " + (u.days || 30) + " days";
+    $("#acPlan").textContent = "Up to " + (u.paidLimit || 300) + " messages a day. Your free messages also come back every day at midnight.";
+    const man = u.manual;
+    $("#acManual").hidden = !man;
+    if (man) {
+      $("#mAmt").textContent = naira(u.price || 2000);
+      $("#mNum").textContent = man.number; $("#mBank").textContent = "(" + man.bank + ")";
+      $("#mName").textContent = man.name ? "Account name: " + man.name : "";
+      $("#mEmail").textContent = (auth && auth.email) || "";
+      $("#mForm").hidden = !!u.claim; $("#mWait").hidden = !u.claim;
+    }
+    $("#acPayBtn").hidden = !u.card; $("#acCheck").hidden = !u.card;
+  } else {
+    $("#acTitle").textContent = acMode === "signup" ? "Create your account" : "Sign in";
+    $("#acSub").textContent = msg || "Sign in so JONAH_X can keep your free messages and your paid plan safe.";
+    $("#acTabUp").classList.toggle("on", acMode === "signup");
+    $("#acTabIn").classList.toggle("on", acMode === "login");
+    $("#acPw").autocomplete = acMode === "signup" ? "new-password" : "current-password";
+  }
+}
+function openAcct(mode, msg) { if (mode) acMode = mode; acShow("signin", msg); }
+function openPay(msg) {
+  acShow("pay", msg);
+  acc("me").then((d) => { setUsage(d); if ($("#acct").classList.contains("on") && !$("#acPay").hidden) acShow("pay", msg); }).catch(() => {});
+}
+const acClose = () => $("#acct").classList.remove("on");
+$("#acClose").onclick = acClose;
+$("#acTabUp").onclick = () => { acMode = "signup"; acShow("signin"); };
+$("#acTabIn").onclick = () => { acMode = "login"; acShow("signin"); };
+$("#acGo").onclick = async () => {
+  const b = $("#acGo"); b.disabled = true; $("#acErr").textContent = "";
+  try {
+    const d = await acc(acMode, { email: $("#acEmail").value, password: $("#acPw").value });
+    saveAuth({ token: d.token, email: d.email });
+    delete d.token; setUsage(d); $("#acPw").value = "";
+    acClose();
+    if (payRef) await checkPayment(payRef);
+  } catch (e) { $("#acErr").textContent = e.message; }
+  b.disabled = false;
+};
+$("#acPayBtn").onclick = async () => {
+  const b = $("#acPayBtn"); b.disabled = true; $("#acPayErr").textContent = "";
+  try {
+    const d = await acc("pay", { origin: location.origin });
+    store.set("jx_payref", d.reference);
+    location.href = d.url;
+  } catch (e) { $("#acPayErr").textContent = e.message; b.disabled = false; }
+};
+let payRef = null;
+async function checkPayment(ref) {
+  if (!ref) ref = store.get("jx_payref", null);
+  if (!ref) { if ($("#acct").classList.contains("on")) $("#acPayErr").textContent = "No payment found yet. Start a payment first."; return; }
+  if (!auth) { payRef = ref; openAcct("login", "Sign in to finish your payment."); return; }
+  try {
+    const d = await acc("verify", { reference: ref });
+    if (d.paid) {
+      payRef = null; store.set("jx_payref", null); setUsage(d); acClose();
+      add("bot", "Payment received ✅ Thank you! Your plan is active until " + new Date(d.paidUntil).toLocaleDateString("en-NG", { day: "numeric", month: "long" }) + ". You now have " + d.limit + " messages a day.", "", true, null, true);
+    } else if ($("#acct").classList.contains("on")) $("#acPayErr").textContent = d.message || "Payment not completed yet.";
+    else add("bot", d.message || "Payment not completed yet.", "", true, null, true);
+  } catch (e) {
+    if ($("#acct").classList.contains("on")) $("#acPayErr").textContent = e.message;
+    else add("bot", "Could not check your payment: " + e.message, "", true, null, true);
+  }
+}
+$("#acCheck").onclick = () => checkPayment();
+$("#mCopy").onclick = async () => {
+  const n = $("#mNum").textContent;
+  try { await navigator.clipboard.writeText(n); } catch { const t = document.createElement("textarea"); t.value = n; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch {} t.remove(); }
+  $("#mCopy").textContent = "Copied ✓"; setTimeout(() => { $("#mCopy").textContent = "Copy account number"; }, 1500);
+};
+$("#mSend").onclick = async () => {
+  const b = $("#mSend"); b.disabled = true; $("#acPayErr").textContent = "";
+  try { setUsage(await acc("claim", { note: $("#mNote").value })); $("#mNote").value = ""; acShow("pay", ""); }
+  catch (e) { $("#acPayErr").textContent = e.message; }
+  b.disabled = false;
+};
+$("#acctUp").onclick = async () => {
+  try { setUsage(await acc("me")); } catch {}
+  if (auth) openPay("");
+};
+$("#acctOut").onclick = async () => {
+  try { await acc("logout"); } catch {}
+  saveAuth(null); usage = null; store.set("jx_usage", null); paintAccount();
+  openAcct("login", "You are signed out.");
+};
+usage = store.get("jx_usage", null);
+paintAccount();
+// Coming back from Paystack: the address holds ?reference=...
+(function () {
+  try {
+    const q = new URLSearchParams(location.search), ref = q.get("reference") || q.get("trxref");
+    if (ref && /^[A-Za-z0-9_.=-]{6,100}$/.test(ref)) {
+      payRef = ref; store.set("jx_payref", ref);
+      window.history.replaceState(null, "", location.pathname);
+      window.addEventListener("load", () => setTimeout(() => checkPayment(ref), 600));
+    }
+  } catch {}
+})();
+
 async function call(payload) {
   let r;
   try {
-    r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    r = await fetch(API, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, auth ? { Authorization: "Bearer " + auth.token } : {}), body: JSON.stringify(payload) });
   } catch {
     throw new Error("No internet connection. JONAH_X needs internet to answer, but the app itself still opens offline.");
   }
@@ -427,7 +624,17 @@ async function call(payload) {
   let data;
   try { data = JSON.parse(text); }
   catch { throw new Error("The server function was not found. Deploy the netlify/functions folder (see README)."); }
+  if (r.status === 401 && data.code === "auth") {
+    saveAuth(null); paintAccount(); openAcct(auth ? null : "login");
+    throw new Error("Please sign in to keep chatting.");
+  }
+  if (r.status === 402 && data.code === "limit") {
+    setUsage({ used: data.used, limit: data.limit, paid: data.paid, price: data.price, days: data.days, paidLimit: data.paidLimit });
+    openPay(data.error);
+    throw new Error(data.error + " Tap Upgrade to continue now, or come back tomorrow.");
+  }
   if (!r.ok) throw new Error(data.error || "Something went wrong.");
+  if (data.usage) setUsage(data.usage);
   return data;
 }
 
@@ -1198,6 +1405,8 @@ function afterEnter() {
   const log = $("#log"), first = log.querySelector(".hello");
   if (first && log.children.length === 1) first.remove();
   add("bot", msg, "hello", true, null, true);
+  if (!auth) setTimeout(() => openAcct("signup"), 400);
+  else acc("me").then(setUsage).catch(() => {});
 }
 
 // Welcome
