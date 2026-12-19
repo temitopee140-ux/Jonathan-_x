@@ -37,20 +37,6 @@ You are examining a photo of a plant. Reply ONLY with JSON in this shape:
 "need_better_photo":true|false,
 "photo_tip":"how to take a better photo, if needed"}`;
 
-const BUSY_MSG = "JONAH_X is busy right now because many people are asking at once. Wait a minute and try again.";
-const QUOTA_MSG = "JONAH_X has used up today's free AI allowance. It starts again tomorrow. Your saved chats, farm projects, library and rover controls still work.";
-
-// A speed bump against abuse: at most 20 requests a minute from one address (per server instance)
-const hits = new Map();
-function tooFast(ip) {
-  const now = Date.now();
-  const list = (hits.get(ip) || []).filter((t) => now - t < 60000);
-  list.push(now);
-  hits.set(ip, list);
-  if (hits.size > 500) for (const [k, v] of hits) if (!v.some((t) => now - t < 60000)) hits.delete(k);
-  return list.length > 20;
-}
-
 function parseImages(list) {
   return (Array.isArray(list) ? list : []).slice(0, 6)
     .map((u) => String(u || ""))
@@ -90,7 +76,6 @@ async function callGemini(system, mode, messages, image, pics) {
   const lastUser = mode === "chat" ? String((messages[messages.length - 1] || {}).content || "") : "";
   let useSearch = mode === "chat" && !pics.length && NEEDS_SEARCH.test(lastUser);
   let lastError = "The AI service returned an error.";
-  let sawQuota = false, sawMinute = false;
   for (const model of GEMINI_MODELS) {
     const send = (withSearch) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
@@ -114,11 +99,8 @@ async function callGemini(system, mode, messages, image, pics) {
       continue;
     }
     lastError = data.error?.message || lastError;
-    // Each model has its own allowance: if one is used up, try the next one
-    if (r.status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(JSON.stringify(data.error || ""))) { sawQuota = true; if (!/PerDay/i.test(JSON.stringify(data.error || ""))) sawMinute = true; continue; }
     if (r.status !== 404 && r.status !== 400) break;
   }
-  if (sawQuota) return sawMinute ? { ok: false, busy: true, error: BUSY_MSG } : { ok: false, quota: true, error: QUOTA_MSG };
   return { ok: false, error: lastError };
 }
 
@@ -155,9 +137,6 @@ async function callOpenAI(system, mode, messages, image, pics) {
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST." });
-  const ip = String(req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
-  if (tooFast(ip)) return res.status(429).json({ error: "Too many requests too quickly. Wait a minute and try again.", code: "slow_down" });
-  if (!L.kvReady()) return res.status(500).json({ error: "The database is not set up yet. Add the Vercel KV (Upstash) storage to this project." });
   const useGemini = !!cleanKey(process.env.GEMINI_API_KEY);
   if (!useGemini && !process.env.OPENAI_API_KEY) {
     return res.status(500).json({ error: "Add GEMINI_API_KEY (free) or OPENAI_API_KEY in the Vercel environment variables." });
@@ -166,7 +145,6 @@ module.exports = async (req, res) => {
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
   const { mode = "chat", messages = [], image, language = "English" } = body || {};
   if (mode === "plant" && !image) return res.status(400).json({ error: "No image received." });
-  if (mode === "plant" && String(image).length > 2500000) return res.status(413).json({ error: "That photo is too large. Take it again or choose a smaller one.", code: "too_big" });
 
   const lastMsg = messages[messages.length - 1] || {};
   const pics = mode === "chat" ? parseImages(lastMsg.images) : [];
@@ -174,40 +152,44 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: "That picture was too big or in a format I can't read. Try a smaller photo." });
   }
 
-  // Who is asking, and have they used up today's messages?
-  let acct, used, limit;
-  try {
-    acct = await L.authFrom(req);
-    if (!acct) return res.status(401).json({ error: "Please sign in to keep chatting.", code: "auth" });
-    limit = L.limitFor(acct.user);
-    used = await L.usedToday(acct.email);
-  } catch (e) {
-    return res.status(500).json({ error: "Could not check your account: " + String((e && e.message) || e).slice(0, 120) });
+  // Accounts and daily limit. Set LIMITS=off in Vercel to switch this off.
+  let acct = null, cost = 1, usedNow = 0;
+  if (String(process.env.LIMITS || "").toLowerCase() !== "off") {
+    if (!L.kvReady()) return res.status(500).json({ error: "The database is not set up yet. Add the Vercel KV (Upstash) storage to this project." });
+    try {
+      acct = await L.authFrom(req);
+      if (!acct) return res.status(401).json({ error: "Please sign in to use JONAH_X.", code: "auth" });
+      cost = mode === "plant" || pics.length ? L.PHOTO_COST : 1;
+      usedNow = await L.usedToday(acct.email);
+      const lim = L.limitFor(acct.user);
+      if (usedNow >= lim) {
+        return res.status(402).json({
+          error: L.isPaid(acct.user) ? "You have used all " + lim + " messages for today. They come back at midnight." : "You have used your " + lim + " free messages for today.",
+          code: "limit", used: usedNow, limit: lim, paid: L.isPaid(acct.user), price: L.PRICE_NAIRA, days: L.PLAN_DAYS, paidLimit: L.PAID_DAILY,
+        });
+      }
+    } catch (e) {
+      return res.status(500).json({ error: "Account check failed: " + String((e && e.message) || e).slice(0, 120) });
+    }
   }
-  const paid = L.isPaid(acct.user);
-  const info = { price: L.PRICE_NAIRA, days: L.PLAN_DAYS, paidLimit: L.PAID_DAILY, freeLimit: L.FREE_DAILY };
-  if (used >= limit) {
-    return res.status(402).json({
-      error: paid ? "You have used all " + limit + " messages for today." : "You have used your " + limit + " free messages for today.",
-      code: "limit", used, limit, paid, ...info,
-    });
-  }
-  const cost = mode === "plant" || pics.length ? L.PHOTO_COST : 1;   // a photo or video counts as 3
+  const usageOut = async () => {
+    if (!acct) return undefined;
+    try { const used = await L.addUsage(acct.email, cost); return { used, limit: L.limitFor(acct.user), paid: L.isPaid(acct.user) }; } catch { return undefined; }
+  };
 
-  const system = (mode === "plant" ? PLANT_RULES : BASE_RULES) + `\nReply in ${language}.`;
+  const appFacts = `\nApp facts: each person gets ${L.FREE_DAILY} free messages per day in JONAH_X (a photo or video counts as ${L.PHOTO_COST}). The free messages come back every day at midnight. After that a paid plan of N${L.PRICE_NAIRA.toLocaleString("en-NG")} for ${L.PLAN_DAYS} days gives ${L.PAID_DAILY} messages a day. If asked about limits or prices, say exactly this. Never say the app is unlimited.`;
+  const system = (mode === "plant" ? PLANT_RULES : BASE_RULES) + appFacts + `\nReply in ${language}.`;
   try {
     const out = useGemini
       ? await callGemini(system, mode, messages, image, pics)
       : await callOpenAI(system, mode, messages, image, pics);
-    // A failed answer is not charged
-    if (!out.ok) return res.status(out.quota || out.busy ? 429 : 502).json({ error: out.error, code: out.quota ? "quota" : out.busy ? "busy" : undefined });
-    const newUsed = await L.addUsage(acct.email, cost);
-    const usage = { used: newUsed, limit, paid, paidUntil: paid ? acct.user.paidUntil : 0, ...info };
+    if (!out.ok) return res.status(502).json({ error: out.error });
     if (mode === "plant") {
+      const usage = await usageOut();
       try { return res.status(200).json({ result: JSON.parse(out.text), usage }); }
       catch { return res.status(200).json({ reply: out.text, usage }); }
     }
-    return res.status(200).json({ reply: out.text, sources: out.sources || [], usage });
+    return res.status(200).json({ reply: out.text, sources: out.sources || [], usage: await usageOut() });
   } catch (e) {
     return res.status(502).json({ error: "Could not reach the AI service: " + String((e && e.message) || e).slice(0, 140) });
   }
