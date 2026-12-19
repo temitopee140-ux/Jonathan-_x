@@ -1,0 +1,63 @@
+// Private page API: approve transfers to your OPay account. Needs ADMIN_KEY in Vercel.
+const crypto = require("crypto");
+const L = require("./_lib");
+
+const bad = (res, c, e) => res.status(c).json({ error: e });
+
+module.exports = async (req, res) => {
+  if (req.method !== "POST") return bad(res, 405, "Use POST.");
+  if (!L.kvReady()) return bad(res, 500, "The database is not set up yet.");
+  const want = String(process.env.ADMIN_KEY || "");
+  if (want.length < 8) return bad(res, 500, "Set ADMIN_KEY (at least 8 characters) in Vercel first.");
+  let body = req.body;
+  if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
+  body = body || {};
+  try {
+    const fails = Number(await L.kv(["GET", "f:admin"])) || 0;
+    if (fails >= 10) return bad(res, 429, "Too many wrong tries. Wait 15 minutes.");
+    if (!L.safeEq(String(body.key || ""), want)) {
+      await L.kv(["INCR", "f:admin"]); await L.kv(["EXPIRE", "f:admin", "900"]);
+      return bad(res, 401, "Wrong admin key.");
+    }
+    const action = String(body.action || "");
+
+    if (action === "list") {
+      const ids = (await L.kv(["SMEMBERS", "claims"])) || [];
+      let items = [];
+      if (ids.length) {
+        const vals = await L.kv(["MGET", ...ids.map((i) => "c:" + i)]);
+        items = ids.map((id, n) => (vals[n] ? { id, ...JSON.parse(vals[n]) } : null)).filter(Boolean).sort((x, y) => x.ts - y.ts);
+        // forget ids whose data is gone
+        for (let n = 0; n < ids.length; n++) if (!vals[n]) await L.kv(["SREM", "claims", ids[n]]);
+      }
+      return res.status(200).json({ items, price: L.PRICE_NAIRA, days: L.PLAN_DAYS });
+    }
+
+    if (action === "approve" || action === "reject") {
+      const id = String(body.id || "");
+      if (!/^[a-f0-9]{12}$/.test(id)) return bad(res, 400, "Bad id.");
+      const raw = await L.kv(["GET", "c:" + id]);
+      if (!raw) return bad(res, 404, "Already handled.");
+      const c = JSON.parse(raw);
+      if (action === "approve") {
+        const g = await L.grant(c.email);
+        if (!g.ok) return bad(res, 400, g.error);
+      }
+      await L.kv(["DEL", "c:" + id]);
+      await L.kv(["DEL", "cl:" + c.email]);
+      await L.kv(["SREM", "claims", id]);
+      return res.status(200).json({ ok: true });
+    }
+
+    if (action === "grant") {
+      const email = L.normEmail(body.email);
+      if (!L.validEmail(email)) return bad(res, 400, "Enter a valid email.");
+      const g = await L.grant(email);
+      if (!g.ok) return bad(res, 400, g.error);
+      return res.status(200).json({ ok: true, paidUntil: g.paidUntil });
+    }
+    return bad(res, 400, "Unknown action.");
+  } catch (e) {
+    return bad(res, 500, String((e && e.message) || e).slice(0, 160));
+  }
+};
