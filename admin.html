@@ -16,6 +16,9 @@ button.no{background:#eaf3ec;color:#14301f}
 <div id="app" hidden>
   <p class="m" id="info"></p>
   <div id="list"></div>
+  <h2 style="font-size:1.05rem;margin:18px 0 4px">Password help</h2>
+  <div id="resets"></div>
+  <div class="card"><b>Reset a password by email</b><input id="rem" type="email" placeholder="their@email.com"><button id="rgo" style="width:100%">Make temporary password</button></div>
   <div class="card"><b>Unlock someone by email</b><input id="em" type="email" placeholder="their@email.com"><button id="gr" style="width:100%">Give plan</button></div>
   <button class="no" id="re" style="width:100%">Refresh</button>
 </div>
@@ -34,11 +37,26 @@ async function load(){
       c.append(el("b","",it.email),el("div","m","Note: "+it.note),el("div","m","Sent "+new Date(it.ts).toLocaleString("en-NG")));
       const r=el("div","row"),ok=el("button","","Approve"),no=el("button","no","Reject");
       ok.onclick=()=>act("approve",it.id,ok);no.onclick=()=>act("reject",it.id,no);r.append(ok,no);c.append(r);L.append(c)}
+    const R=$("#resets");R.replaceChildren();
+    if(!d.resets.length)R.append(el("p","m","No one is waiting for a password."));
+    for(const em of d.resets){const c=el("div","card");c.append(el("b","",em),el("div","m","Asked for a password reset"));
+      const r=el("div","row"),ok=el("button","","Make temporary password"),no=el("button","no","Dismiss");
+      ok.onclick=()=>reset(em,c);no.onclick=async()=>{try{await api("dismissreset",{email:em});await load()}catch(e){$("#err").textContent=e.message}};
+      r.append(ok,no);c.append(r);R.append(c)}
   }catch(e){$("#err").textContent=e.message;$("#login").hidden=false;$("#app").hidden=true;sessionStorage.removeItem("jxadm")}
+}
+async function reset(em,card){
+  try{const d=await api("resetpw",{email:em});
+    const box=el("div","card");box.style.borderColor="#2f7d4f";
+    box.append(el("b","","Temporary password for "+em),el("div","",""),el("div","m","Send it to them privately (for example WhatsApp). It is shown only now. They sign in with it, then change it in Settings."));
+    const big=box.children[1];big.style.cssText="font-size:1.6rem;letter-spacing:.06em;margin:8px 0;font-weight:700";big.textContent=d.temp;
+    $("#resets").prepend(box);if(card)card.remove();$("#err").textContent="";
+  }catch(e){$("#err").textContent=e.message}
 }
 async function act(a,id,b){b.disabled=true;try{await api(a,{id});await load()}catch(e){$("#err").textContent=e.message;b.disabled=false}}
 $("#go").onclick=()=>{key=$("#key").value;sessionStorage.setItem("jxadm",key);load()};
 $("#re").onclick=load;
+$("#rgo").onclick=()=>{const em=$("#rem").value;if(em){reset(em,null);$("#rem").value=""}};
 $("#gr").onclick=async()=>{try{await api("grant",{email:$("#em").value});$("#err").textContent="Plan given ✔";$("#em").value=""}catch(e){$("#err").textContent=e.message}};
 if(key)load();
 </script></body></html>

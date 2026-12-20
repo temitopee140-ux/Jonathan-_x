@@ -186,6 +186,7 @@ ul.plan{padding-left:20px}
     <input type="password" id="acPw" placeholder="Password (6+ characters)" autocomplete="current-password">
     <div class="aerr" id="acErr" aria-live="polite"></div>
     <button class="act big" id="acGo" type="button">Continue</button>
+    <button class="soft big" id="acForgot" type="button" style="width:100%;margin-top:8px" hidden>Forgot password?</button>
   </div>
   <div id="acPay" hidden>
     <div class="price" id="acPrice"></div>
@@ -333,6 +334,13 @@ ul.plan{padding-left:20px}
       <div class="row" style="gap:8px;margin-top:8px">
         <button class="act" id="acctUp" type="button">Upgrade</button>
         <button class="soft" id="acctOut" type="button">Sign out</button>
+        <button class="soft" id="pwToggle" type="button">Change password</button>
+      </div>
+      <div id="pwBox" hidden style="margin-top:10px">
+        <input type="password" id="pwOld" placeholder="Current password" autocomplete="current-password" style="width:100%;margin:4px 0">
+        <input type="password" id="pwNew" placeholder="New password (6+ characters)" autocomplete="new-password" style="width:100%;margin:4px 0">
+        <button class="act" id="pwSave" type="button">Save new password</button>
+        <div class="usage" id="pwMsg" aria-live="polite"></div>
       </div>
     </div>
     <div class="fact"><b>Language</b>
@@ -457,6 +465,7 @@ function showTab(id) {
   document.querySelectorAll("section").forEach((x) => x.classList.toggle("on", x.id === id));
   const draw = { farm: renderFarm, library: renderLibrary, history: renderHistory }[id];
   if (draw) draw();
+  if (id === "settings" && auth) acc("me").then(setUsage).catch(() => {});
   closeDrawer();
   window.scrollTo(0, 0);
 }
@@ -471,11 +480,33 @@ const ACC = "/api/account";
 let auth = store.get("jx_auth", null);
 let usage = null;
 const naira = (n) => "₦" + Number(n).toLocaleString("en-NG");
+let limitShown = false;
 function setUsage(u) {
   if (!u) return;
   usage = Object.assign(usage || {}, u);
   store.set("jx_usage", usage);
   paintAccount();
+  limitNotices();
+}
+// Tell the person when they are running low, and the moment they reach the limit
+function limitNotices() {
+  const x = usage || {};
+  if (x.limit == null || x.used == null || x.paid) { if (x.paid) limitShown = false; return; }
+  const left = x.limit - x.used;
+  if (left > 0) limitShown = false;
+  if (left <= 0 && !limitShown) {
+    limitShown = true;
+    setTimeout(() => {
+      add("bot", "🚫 You have used all " + x.limit + " free messages for today. They come back at midnight, or you can upgrade now to keep chatting.", "notice", false, null, true);
+      openPay("You have reached your free limit for today.");
+    }, 1800);
+  } else if (left > 0 && left <= 5) {
+    const day = new Date().toISOString().slice(0, 10), mark = store.get("jx_low", "");
+    if (mark !== day + ":" + left) {
+      store.set("jx_low", day + ":" + left);
+      setTimeout(() => add("bot", "⚠️ Only " + left + " free message" + (left === 1 ? "" : "s") + " left today.", "notice", false, null, true), 1500);
+    }
+  }
 }
 function paintAccount() {
   const info = $("#acctInfo"), dr = $("#usageDrawer");
@@ -508,10 +539,10 @@ function acShow(kind, msg) {
   $("#acct").classList.add("on");
   const pay = kind === "pay";
   $("#acForm").hidden = pay; $("#acPay").hidden = !pay;
-  $("#acErr").textContent = ""; $("#acPayErr").textContent = "";
+  $("#acErr").textContent = ""; $("#acErr").style.color = ""; $("#acPayErr").textContent = "";
   if (pay) {
     const u = usage || {};
-    $("#acTitle").textContent = u.paid ? "Extend your plan" : "You have used your free messages";
+    $("#acTitle").textContent = u.paid ? "Extend your plan" : (u.limit != null && (u.used || 0) >= u.limit ? "You have used your free messages" : "Upgrade your plan");
     $("#acSub").textContent = msg || "";
     $("#acPrice").textContent = naira(u.price || 2000) + " for " + (u.days || 30) + " days";
     $("#acPlan").textContent = "Up to " + (u.paidLimit || 300) + " messages a day. Your free messages also come back every day at midnight.";
@@ -532,6 +563,7 @@ function acShow(kind, msg) {
     $("#acTabUp").classList.toggle("on", acMode === "signup");
     $("#acTabIn").classList.toggle("on", acMode === "login");
     $("#acPw").autocomplete = acMode === "signup" ? "new-password" : "current-password";
+    $("#acForgot").hidden = acMode !== "login";
   }
 }
 function openAcct(mode, msg) { if (mode) acMode = mode; acShow("signin", msg); }
@@ -541,6 +573,28 @@ function openPay(msg) {
 }
 const acClose = () => $("#acct").classList.remove("on");
 $("#acClose").onclick = acClose;
+$("#acForgot").onclick = async () => {
+  const em = $("#acEmail").value.trim();
+  if (!em) { $("#acErr").textContent = "Type your email above first, then tap Forgot password."; return; }
+  const b = $("#acForgot"); b.disabled = true; $("#acErr").textContent = "";
+  try {
+    const d = await acc("forgot", { email: em });
+    $("#acErr").style.color = "var(--deep)";
+    $("#acErr").textContent = "Request sent. The owner will give you a temporary password" + (d.contact ? " (contact: " + d.contact + ")" : "") + ". Sign in with it, then change it in Settings.";
+  } catch (e) { $("#acErr").style.color = ""; $("#acErr").textContent = e.message; }
+  b.disabled = false;
+};
+$("#pwToggle").onclick = () => { $("#pwBox").hidden = !$("#pwBox").hidden; $("#pwMsg").textContent = ""; };
+$("#pwSave").onclick = async () => {
+  const b = $("#pwSave"); b.disabled = true; $("#pwMsg").textContent = "";
+  try {
+    const d = await acc("changepw", { old: $("#pwOld").value, password: $("#pwNew").value });
+    saveAuth({ token: d.token, email: auth.email });
+    $("#pwOld").value = ""; $("#pwNew").value = "";
+    $("#pwMsg").textContent = "Password changed ✔ Other phones are signed out.";
+  } catch (e) { $("#pwMsg").textContent = e.message; }
+  b.disabled = false;
+};
 $("#acTabUp").onclick = () => { acMode = "signup"; acShow("signin"); };
 $("#acTabIn").onclick = () => { acMode = "login"; acShow("signin"); };
 $("#acGo").onclick = async () => {
@@ -630,6 +684,7 @@ async function call(payload) {
     throw new Error("Please sign in to keep chatting.");
   }
   if (r.status === 402 && data.code === "limit") {
+    limitShown = true;
     setUsage({ used: data.used, limit: data.limit, paid: data.paid, price: data.price, days: data.days, paidLimit: data.paidLimit });
     openPay(data.error);
     throw new Error(data.error + " Tap Upgrade to continue now, or come back tomorrow.");
