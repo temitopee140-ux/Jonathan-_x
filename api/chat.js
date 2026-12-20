@@ -1,5 +1,6 @@
 // JONAH_X backend. Runs on Vercel. Keys never reach the browser.
 // Uses Gemini (free tier) if GEMINI_API_KEY is set, otherwise OpenAI.
+const L = require("./_lib");
 const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
 const GEMINI_MODELS = process.env.GEMINI_MODEL
   ? [process.env.GEMINI_MODEL]
@@ -151,17 +152,44 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: "That picture was too big or in a format I can't read. Try a smaller photo." });
   }
 
-  const system = (mode === "plant" ? PLANT_RULES : BASE_RULES) + `\nReply in ${language}.`;
+  // Accounts and daily limit. Set LIMITS=off in Vercel to switch this off.
+  let acct = null, cost = 1, usedNow = 0;
+  if (String(process.env.LIMITS || "").toLowerCase() !== "off") {
+    if (!L.kvReady()) return res.status(500).json({ error: "The database is not set up yet. Add the Vercel KV (Upstash) storage to this project." });
+    try {
+      acct = await L.authFrom(req);
+      if (!acct) return res.status(401).json({ error: "Please sign in to use JONAH_X.", code: "auth" });
+      cost = mode === "plant" || pics.length ? L.PHOTO_COST : 1;
+      usedNow = await L.usedToday(acct.email);
+      const lim = L.limitFor(acct.user);
+      if (usedNow >= lim) {
+        return res.status(402).json({
+          error: L.isPaid(acct.user) ? "You have used all " + lim + " messages for today. They come back at midnight." : "You have used your " + lim + " free messages for today.",
+          code: "limit", used: usedNow, limit: lim, paid: L.isPaid(acct.user), price: L.PRICE_NAIRA, days: L.PLAN_DAYS, paidLimit: L.PAID_DAILY,
+        });
+      }
+    } catch (e) {
+      return res.status(500).json({ error: "Account check failed: " + String((e && e.message) || e).slice(0, 120) });
+    }
+  }
+  const usageOut = async () => {
+    if (!acct) return undefined;
+    try { const used = await L.addUsage(acct.email, cost); return { used, limit: L.limitFor(acct.user), paid: L.isPaid(acct.user) }; } catch { return undefined; }
+  };
+
+  const appFacts = `\nApp facts: each person gets ${L.FREE_DAILY} free messages per day in JONAH_X (a photo or video counts as ${L.PHOTO_COST}). The free messages come back every day at midnight. After that a paid plan of N${L.PRICE_NAIRA.toLocaleString("en-NG")} for ${L.PLAN_DAYS} days gives ${L.PAID_DAILY} messages a day. If asked about limits or prices, say exactly this. Never say the app is unlimited.`;
+  const system = (mode === "plant" ? PLANT_RULES : BASE_RULES) + appFacts + `\nReply in ${language}.`;
   try {
     const out = useGemini
       ? await callGemini(system, mode, messages, image, pics)
       : await callOpenAI(system, mode, messages, image, pics);
     if (!out.ok) return res.status(502).json({ error: out.error });
     if (mode === "plant") {
-      try { return res.status(200).json({ result: JSON.parse(out.text) }); }
-      catch { return res.status(200).json({ reply: out.text }); }
+      const usage = await usageOut();
+      try { return res.status(200).json({ result: JSON.parse(out.text), usage }); }
+      catch { return res.status(200).json({ reply: out.text, usage }); }
     }
-    return res.status(200).json({ reply: out.text, sources: out.sources || [] });
+    return res.status(200).json({ reply: out.text, sources: out.sources || [], usage: await usageOut() });
   } catch (e) {
     return res.status(502).json({ error: "Could not reach the AI service: " + String((e && e.message) || e).slice(0, 140) });
   }
