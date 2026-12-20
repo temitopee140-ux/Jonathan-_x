@@ -70,8 +70,8 @@ async function addUsage(email, n) {
   return Number(v);
 }
 const opay = () => ({
-  number: String(process.env.OPAY_NUMBER || "").trim(),
-  name: String(process.env.OPAY_NAME || "").trim(),
+  number: String(process.env.OPAY_NUMBER || "8145733737").trim(),
+  name: String(process.env.OPAY_NAME || "Soyinka Temitope Esther").trim(),
   bank: String(process.env.OPAY_BANK || "OPay").trim(),
 });
 async function status(email, user) {
