@@ -6,6 +6,20 @@ const GEMINI_MODELS = process.env.GEMINI_MODEL
   ? [process.env.GEMINI_MODEL]
   : ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-2.5-flash"];
 
+
+const WIRING_RE = /wokwi|wiring|diagram|breadboard|circuit|schematic|raspberry|pico|\bled\b|leds\b/i;
+const WIRING_RULES = `
+Wokwi wiring rules (use these whenever the person asks for wiring, a diagram or diagram.json):
+- Give ONLY valid Wokwi diagram.json in ONE code block, then at most 4 short lines on how to paste it. No comments inside the JSON. Every part id must be unique. A connection is [from, to, colour, []].
+- Use ONLY these exact part types: wokwi-pi-pico (the Raspberry Pi Pico, Pico W and Pico WH), wokwi-led (pins A = long leg, C = short leg; attrs color and label), wokwi-resistor (pins 1 and 2; attrs value), wokwi-breadboard-half, wokwi-breadboard, wokwi-pushbutton, wokwi-hc-sr04 (pins VCC, TRIG, ECHO, GND). NEVER invent names such as component-led, led-red or raspberry-pi-pico. If you are not sure a part exists, say so instead of guessing.
+- Pico pins: GP0 to GP28, GND.1 to GND.8, 3V3, VBUS, VSYS, RUN.
+- The rover uses these pins and they must not change unless the person asks: GP6 and GP7 front lights, GP2 left forward, GP3 left back, GP4 right forward, GP5 right back. The Pico code in main.py expects them.
+- The owner chose no resistors for the LED demo. Do not add resistors unless asked. If asked about it, say plainly that LEDs without resistors can shorten their life.
+- Pico on a half breadboard: breadboard at top -89.4 left -333.2; Pico (wokwi-pi-pico) at top -84.95 left -260.05 rotate 270. Pico physical pin n from 1 to 20 goes to hole "{n}b.h" and pin n from 21 to 40 goes to hole "{41-n}t.c". Those plug connections look like ["pico:GP2","bb1:4b.h","",["$bb"]]. Rows a to e are the top half (written t), rows f to j are the bottom half (written b). Rails are tp, tn, bp, bn with holes 1 to 25. Holes in the same column and half are joined.
+- Reference diagram that is known to load correctly (6 LEDs, Pico on a half breadboard, no resistors). Start from it when asked for the rover lights:
+{"version":1,"author":"JONAH_X","editor":"wokwi","parts":[{"type":"wokwi-breadboard-half","id":"bb1","top":-89.4,"left":-333.2,"attrs":{}},{"type":"wokwi-pi-pico","id":"pico","top":-84.95,"left":-260.05,"rotate":270,"attrs":{}},{"type":"wokwi-led","id":"lf","top":135,"left":-310,"attrs":{"color":"green","label":"Left forward"}},{"type":"wokwi-led","id":"lb","top":135,"left":-270,"attrs":{"color":"red","label":"Left back"}},{"type":"wokwi-led","id":"rf","top":135,"left":-230,"attrs":{"color":"green","label":"Right forward"}},{"type":"wokwi-led","id":"rb","top":135,"left":-190,"attrs":{"color":"red","label":"Right back"}},{"type":"wokwi-led","id":"fl","top":135,"left":-150,"attrs":{"color":"yellow","label":"Front light 1"}},{"type":"wokwi-led","id":"fr","top":135,"left":-110,"attrs":{"color":"yellow","label":"Front light 2"}}],"connections":[["pico:GP2","bb1:4b.h","",["$bb"]],["pico:GP3","bb1:5b.h","",["$bb"]],["pico:GP4","bb1:6b.h","",["$bb"]],["pico:GP5","bb1:7b.h","",["$bb"]],["pico:GP6","bb1:9b.h","",["$bb"]],["pico:GP7","bb1:10b.h","",["$bb"]],["pico:GND.1","bb1:3b.h","",["$bb"]],["bb1:3b.j","bb1:bn.1","black",[]],["lf:A","bb1:4b.j","green",[]],["lf:C","bb1:bn.2","black",[]],["lb:A","bb1:5b.j","red",[]],["lb:C","bb1:bn.3","black",[]],["rf:A","bb1:6b.j","green",[]],["rf:C","bb1:bn.4","black",[]],["rb:A","bb1:7b.j","red",[]],["rb:C","bb1:bn.5","black",[]],["fl:A","bb1:9b.j","gold",[]],["fl:C","bb1:bn.6","black",[]],["fr:A","bb1:10b.j","gold",[]],["fr:C","bb1:bn.7","black",[]]],"dependencies":{}}
+`;
+
 const BASE_RULES = `You are the assistant inside the JONAH_X app, a friendly and practical agricultural adviser for farmers, starting with Nigerian farmers (Ogun State, Abeokuta) but useful anywhere.
 
 How to answer:
@@ -178,7 +192,8 @@ module.exports = async (req, res) => {
   };
 
   const appFacts = `\nApp facts: each person gets ${L.FREE_DAILY} free messages per day in JONAH_X (a photo or video counts as ${L.PHOTO_COST}). The free messages come back every day at midnight. After that a paid plan of N${L.PRICE_NAIRA.toLocaleString("en-NG")} for ${L.PLAN_DAYS} days gives ${L.PAID_DAILY} messages a day. If asked about limits or prices, say exactly this. Never say the app is unlimited.`;
-  const system = (mode === "plant" ? PLANT_RULES : BASE_RULES) + appFacts + `\nReply in ${language}.`;
+  const wantsWiring = mode === "chat" && WIRING_RE.test(String(lastMsg.content || "")) ;
+  const system = (mode === "plant" ? PLANT_RULES : BASE_RULES) + appFacts + (wantsWiring ? WIRING_RULES : "") + `\nReply in ${language}.`;
   try {
     const out = useGemini
       ? await callGemini(system, mode, messages, image, pics)
