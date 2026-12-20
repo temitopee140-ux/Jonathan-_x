@@ -30,7 +30,8 @@ module.exports = async (req, res) => {
         // forget ids whose data is gone
         for (let n = 0; n < ids.length; n++) if (!vals[n]) await L.kv(["SREM", "claims", ids[n]]);
       }
-      return res.status(200).json({ items, price: L.PRICE_NAIRA, days: L.PLAN_DAYS });
+      const rs = (await L.kv(["SMEMBERS", "resets"])) || [];
+      return res.status(200).json({ items, resets: rs, price: L.PRICE_NAIRA, days: L.PLAN_DAYS });
     }
 
     if (action === "approve" || action === "reject") {
@@ -46,6 +47,27 @@ module.exports = async (req, res) => {
       await L.kv(["DEL", "c:" + id]);
       await L.kv(["DEL", "cl:" + c.email]);
       await L.kv(["SREM", "claims", id]);
+      return res.status(200).json({ ok: true });
+    }
+
+    if (action === "resetpw") {
+      const email = L.normEmail(body.email);
+      const user = L.validEmail(email) ? await L.getUser(email) : null;
+      if (!user) return bad(res, 400, "No account for that email.");
+      // letters and digits that are easy to read out: no 0/O or 1/l/I
+      const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+      const temp = Array.from(crypto.randomBytes(8), (b) => chars[b % chars.length]).join("");
+      await L.setPassword(email, user, temp);
+      await L.kv(["DEL", "f:" + email]);
+      await L.kv(["DEL", "rq:" + email]);
+      await L.kv(["SREM", "resets", email]);
+      return res.status(200).json({ ok: true, temp });
+    }
+
+    if (action === "dismissreset") {
+      const email = L.normEmail(body.email);
+      await L.kv(["DEL", "rq:" + email]);
+      await L.kv(["SREM", "resets", email]);
       return res.status(200).json({ ok: true });
     }
 

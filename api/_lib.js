@@ -43,19 +43,31 @@ async function getUser(email) {
 }
 const putUser = (email, u) => kv(["SET", "u:" + email, JSON.stringify(u)]);
 
-async function newSession(email) {
+async function setPassword(email, user, pw) {
+  user.salt = crypto.randomBytes(16).toString("hex");
+  user.hash = hashPw(pw, user.salt);
+  user.ver = (user.ver || 0) + 1;
+  await putUser(email, user);
+  return user;
+}
+async function newSession(email, ver) {
   const token = crypto.randomBytes(32).toString("hex");
-  await kv(["SET", "s:" + token, email, "EX", String(90 * 86400)]);
+  await kv(["SET", "s:" + token, email + "|" + (ver || 0), "EX", String(90 * 86400)]);
   return token;
 }
 async function authFrom(req) {
   const h = String(req.headers.authorization || "");
   const token = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
   if (!/^[a-f0-9]{64}$/.test(token)) return null;
-  const email = await kv(["GET", "s:" + token]);
-  if (!email) return null;
+  const raw = await kv(["GET", "s:" + token]);
+  if (!raw) return null;
+  const cut = raw.lastIndexOf("|");
+  const email = cut < 0 ? raw : raw.slice(0, cut);
+  const ver = cut < 0 ? 0 : Number(raw.slice(cut + 1)) || 0;
   const user = await getUser(email);
-  return user ? { email, user, token } : null;
+  // a password change or reset raises user.ver, which signs out every older session
+  if (!user || (user.ver || 0) !== ver) return null;
+  return { email, user, token };
 }
 
 const isPaid = (u) => !!(u && u.paidUntil && u.paidUntil > Date.now());
@@ -121,6 +133,6 @@ async function paystack(path, opts) {
 
 module.exports = {
   FREE_DAILY, PAID_DAILY, PRICE_NAIRA, PLAN_DAYS, PHOTO_COST,
-  kv, kvReady, normEmail, validEmail, hashPw, safeEq, getUser, putUser, newSession,
+  kv, kvReady, normEmail, validEmail, hashPw, safeEq, getUser, putUser, setPassword, newSession,
   authFrom, isPaid, limitFor, usedToday, addUsage, status, credit, grant, opay, paystack, paystackKey,
 };

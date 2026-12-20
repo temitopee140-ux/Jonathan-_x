@@ -38,14 +38,40 @@ module.exports = async (req, res) => {
         }
         await L.kv(["DEL", fkey]);
       }
-      const token = await L.newSession(email);
+      const token = await L.newSession(email, user.ver);
       return res.status(200).json({ token, ...(await L.status(email, user)) });
+    }
+
+    if (action === "forgot") {
+      // Free reset without email: the owner sees the request and sends a temporary password
+      const email = L.normEmail(body.email);
+      if (!L.validEmail(email)) return bad(res, 400, "Enter a valid email address.");
+      if (await L.getUser(email)) {
+        const first = await L.kv(["SET", "rq:" + email, "1", "NX", "EX", String(7 * 86400)]);
+        if (first === "OK") await L.kv(["SADD", "resets", email]);
+      }
+      // same answer whether or not the email exists
+      return res.status(200).json({ ok: true, contact: String(process.env.SUPPORT_CONTACT || "").slice(0, 120) });
     }
 
     const a = await L.authFrom(req);
     if (!a) return bad(res, 401, "Please sign in.", { code: "auth" });
 
     if (action === "me") return res.status(200).json(await L.status(a.email, a.user));
+
+    if (action === "changepw") {
+      const oldPw = String(body.old || ""), pw = String(body.password || "");
+      if (pw.length < 6 || pw.length > 100) return bad(res, 400, "The new password must be at least 6 characters.");
+      const fkey = "f:" + a.email;
+      if ((Number(await L.kv(["GET", fkey])) || 0) >= 10) return bad(res, 429, "Too many tries. Wait 15 minutes and try again.");
+      if (!L.safeEq(L.hashPw(oldPw, a.user.salt), a.user.hash)) {
+        await L.kv(["INCR", fkey]); await L.kv(["EXPIRE", fkey, "900"]);
+        return bad(res, 401, "Your current password is wrong.");
+      }
+      const user = await L.setPassword(a.email, a.user, pw);
+      const token = await L.newSession(a.email, user.ver);
+      return res.status(200).json({ ok: true, token });
+    }
 
     if (action === "logout") {
       await L.kv(["DEL", "s:" + a.token]);
