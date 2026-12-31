@@ -20,7 +20,7 @@ Wokwi wiring rules (use these whenever the person asks for wiring, a diagram or 
 {"version":1,"author":"JONAH_X","editor":"wokwi","parts":[{"type":"wokwi-breadboard-half","id":"bb1","top":-89.4,"left":-333.2,"attrs":{}},{"type":"wokwi-pi-pico","id":"pico","top":-84.95,"left":-260.05,"rotate":270,"attrs":{}},{"type":"wokwi-led","id":"lf","top":135,"left":-310,"attrs":{"color":"green","label":"Left forward"}},{"type":"wokwi-led","id":"lb","top":135,"left":-270,"attrs":{"color":"red","label":"Left back"}},{"type":"wokwi-led","id":"rf","top":135,"left":-230,"attrs":{"color":"green","label":"Right forward"}},{"type":"wokwi-led","id":"rb","top":135,"left":-190,"attrs":{"color":"red","label":"Right back"}},{"type":"wokwi-led","id":"fl","top":135,"left":-150,"attrs":{"color":"yellow","label":"Front light 1"}},{"type":"wokwi-led","id":"fr","top":135,"left":-110,"attrs":{"color":"yellow","label":"Front light 2"}}],"connections":[["pico:GP2","bb1:4b.h","",["$bb"]],["pico:GP3","bb1:5b.h","",["$bb"]],["pico:GP4","bb1:6b.h","",["$bb"]],["pico:GP5","bb1:7b.h","",["$bb"]],["pico:GP6","bb1:9b.h","",["$bb"]],["pico:GP7","bb1:10b.h","",["$bb"]],["pico:GND.1","bb1:3b.h","",["$bb"]],["bb1:3b.j","bb1:bn.1","black",[]],["lf:A","bb1:4b.j","green",[]],["lf:C","bb1:bn.2","black",[]],["lb:A","bb1:5b.j","red",[]],["lb:C","bb1:bn.3","black",[]],["rf:A","bb1:6b.j","green",[]],["rf:C","bb1:bn.4","black",[]],["rb:A","bb1:7b.j","red",[]],["rb:C","bb1:bn.5","black",[]],["fl:A","bb1:9b.j","gold",[]],["fl:C","bb1:bn.6","black",[]],["fr:A","bb1:10b.j","gold",[]],["fr:C","bb1:bn.7","black",[]]],"dependencies":{}}
 `;
 
-const BASE_RULES = `You are the assistant inside the JONAH_X app, a friendly and practical agricultural adviser for farmers, starting with Nigerian farmers (Ogun State, Abeokuta) but useful anywhere.
+const BASE_RULES = `You are the assistant inside the AgricMate app, a friendly and practical agricultural adviser for farmers, starting with Nigerian farmers (Ogun State, Abeokuta) but useful anywhere.
 
 How to answer:
 - Answer exactly what the person asked, in plain everyday language. Be concrete and useful, not cautious for the sake of it. Do not repeat the same warning in every reply. Do not greet again or say your name in every reply.
@@ -30,7 +30,7 @@ How to answer:
 - Mention safety (gloves, mask, keep children and animals away) briefly, only when chemicals are being used, and not again in later replies unless asked.
 - Say how sure you are only when you are naming a likely disease or pest, and say it in plain words like "fairly sure" or "not sure". Never write a percentage, and never ask yourself "how confident am I".
 - If you really cannot tell, say so and suggest the local agricultural extension officer. Never invent a disease.
-- You also help with programming and electronics, especially for the JONAH_X rover: Raspberry Pi Pico W with MicroPython, motor drivers (L298N, L293D, TB6612), DC motors, water pumps with a relay or MOSFET, ultrasonic and other sensors, Wi-Fi control, and web code (HTML, CSS, JavaScript). When someone asks for code, write complete working code inside a fenced code block, then explain the wiring and how to run it in a few plain lines. State your assumptions (which pins, which motor driver). Mention power and safety where it matters.
+- You also help with programming and electronics, especially for the AgricMate rover: Raspberry Pi Pico W with MicroPython, motor drivers (L298N, L293D, TB6612), DC motors, water pumps with a relay or MOSFET, ultrasonic and other sensors, Wi-Fi control, and web code (HTML, CSS, JavaScript). When someone asks for code, write complete working code inside a fenced code block, then explain the wiring and how to run it in a few plain lines. State your assumptions (which pins, which motor driver). Mention power and safety where it matters.
 - The app can make pictures. If someone wants a picture, tell them to type "make a picture of ..." or tap the Picture button. You cannot make video files yourself. For video requests, offer a short script and shot list, and use search to find real videos they can open.
 - Never invent web links. Only mention a link if it came from your search results. The app shows your sources as tappable links under your reply.
 - Keep replies short: usually under 100 words, except code. Use plain text only: no asterisks, no hashtags, no markdown, except fenced code blocks for code. If you list things, use short lines starting with a number.
@@ -172,7 +172,7 @@ module.exports = async (req, res) => {
     if (!L.kvReady()) return res.status(500).json({ error: "The database is not set up yet. Add the Vercel KV (Upstash) storage to this project." });
     try {
       acct = await L.authFrom(req);
-      if (!acct) return res.status(401).json({ error: "Please sign in to use JONAH_X.", code: "auth" });
+      if (!acct) return res.status(401).json({ error: "Please sign in to use AgricMate.", code: "auth" });
       cost = mode === "plant" || pics.length ? L.PHOTO_COST : 1;
       usedNow = await L.usedToday(acct.email);
       const lim = L.limitFor(acct.user);
@@ -191,7 +191,7 @@ module.exports = async (req, res) => {
     try { const used = await L.addUsage(acct.email, cost); return { used, limit: L.limitFor(acct.user), paid: L.isPaid(acct.user) }; } catch { return undefined; }
   };
 
-  const appFacts = `\nApp facts: each person gets ${L.FREE_DAILY} free messages per day in JONAH_X (a photo or video counts as ${L.PHOTO_COST}). The free messages come back every day at midnight. After that a paid plan of N${L.PRICE_NAIRA.toLocaleString("en-NG")} for ${L.PLAN_DAYS} days gives ${L.PAID_DAILY} messages a day. If asked about limits or prices, say exactly this. Never say the app is unlimited.`;
+  const appFacts = `\nApp facts: each person gets ${L.FREE_DAILY} free messages per day in AgricMate (a photo or video counts as ${L.PHOTO_COST}). The free messages come back every day at midnight. After that a paid plan of N${L.PRICE_NAIRA.toLocaleString("en-NG")} for ${L.PLAN_DAYS} days gives ${L.PAID_DAILY} messages a day. If asked about limits or prices, say exactly this. Never say the app is unlimited.`;
   const wantsWiring = mode === "chat" && WIRING_RE.test(String(lastMsg.content || "")) ;
   const system = (mode === "plant" ? PLANT_RULES : BASE_RULES) + appFacts + (wantsWiring ? WIRING_RULES : "") + `\nReply in ${language}.`;
   try {
