@@ -1,14 +1,33 @@
 {
-  "name": "JONAH_X",
-  "short_name": "JONAH_X",
-  "description": "JONAH_X: Intelligence for Agriculture. AI assistant, Plant Doctor, farm projects and rover",
+  "id": "/",
+  "name": "AgricMate",
+  "short_name": "AgricMate",
+  "description": "Your farming companion: plant doctor, AI assistant, irrigation reminders and rover control.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#033208",
-  "theme_color": "#0b3d1a",
+  "orientation": "portrait",
+  "background_color": "#123d2b",
+  "theme_color": "#123d2b",
+  "lang": "en",
   "icons": [
-    { "src": "/jx-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/jx-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "/jx-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/jx-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/jx-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
