@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>JONAH_X admin</title>
+<meta name="robots" content="noindex,nofollow"><title>AgricMate admin</title>
 <style>
 body{margin:0;background:#f5f8f4;color:#14301f;font:16px/1.5 system-ui,sans-serif;padding:16px;max-width:560px;margin:auto}
 h1{font-size:1.3rem;margin:4px 0 12px}
@@ -11,7 +11,7 @@ button.no{background:#eaf3ec;color:#14301f}
 .row{display:flex;gap:8px;margin-top:10px}.row button{flex:1}
 .m{color:#5d7064;font-size:.88rem}.err{color:#a5521a;min-height:1.3em}
 </style></head><body>
-<h1>JONAH_X payments</h1>
+<h1>AgricMate payments</h1>
 <div id="login"><input id="key" type="password" placeholder="Admin key" autocomplete="current-password"><button id="go" style="width:100%">Open</button></div>
 <div id="app" hidden>
   <p class="m" id="info"></p>
@@ -38,8 +38,9 @@ async function load(){
       const r=el("div","row"),ok=el("button","","Approve"),no=el("button","no","Reject");
       ok.onclick=()=>act("approve",it.id,ok);no.onclick=()=>act("reject",it.id,no);r.append(ok,no);c.append(r);L.append(c)}
     const R=$("#resets");R.replaceChildren();
-    if(!d.resets.length)R.append(el("p","m","No one is waiting for a password."));
-    for(const em of d.resets){const c=el("div","card");c.append(el("b","",em),el("div","m","Asked for a password reset"));
+    const rs=d.resets||[];
+    if(!rs.length)R.append(el("p","m","No one is waiting for a password."));
+    for(const em of rs){const c=el("div","card");c.append(el("b","",em),el("div","m","Asked for a password reset"));
       const r=el("div","row"),ok=el("button","","Make temporary password"),no=el("button","no","Dismiss");
       ok.onclick=()=>reset(em,c);no.onclick=async()=>{try{await api("dismissreset",{email:em});await load()}catch(e){$("#err").textContent=e.message}};
       r.append(ok,no);c.append(r);R.append(c)}

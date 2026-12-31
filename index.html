@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JONAH_X</title>
+<title>AgricMate</title>
 <link rel="manifest" href="/jx.webmanifest">
 <meta name="theme-color" content="#123d2b">
 <link rel="icon" href="/jx-icon-192.png">
@@ -168,8 +168,8 @@ ul.plan{padding-left:20px}
 </head>
 <body>
 <div id="toast" role="status"></div>
-<div id="call" role="dialog" aria-label="Call JONAH_X">
-  <div><div id="callName">JONAH_X</div><div id="callState">Calling…</div><div class="hint">Tap the screen to interrupt</div></div>
+<div id="call" role="dialog" aria-label="Call AgricMate">
+  <div><div id="callName">AgricMate</div><div id="callState">Calling…</div><div class="hint">Tap the screen to interrupt</div></div>
   <div class="orb" id="callOrb" title="Tap to interrupt"><img src="/jx-logo.png" alt=""></div>
   <div id="callText" aria-live="polite"></div>
   <div id="callBar">
@@ -208,12 +208,12 @@ ul.plan{padding-left:20px}
 </div></div>
 <div id="splash" role="dialog" aria-label="Welcome">
   <button class="soft" id="skip" type="button">Skip</button>
-  <div class="orb" id="orb"><img src="/jx-logo.png" alt="JONAH_X logo"></div>
+  <div class="orb" id="orb"><img src="/jx-logo.png" alt="AgricMate logo"></div>
   <div id="splashText" aria-live="polite"></div>
   <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
   <input type="text" id="nameIn" placeholder="Your name (so I can greet you)" autocomplete="given-name" style="width:min(80vw,320px);text-align:center;background:rgba(255,255,255,.95)">
-  <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet JONAH_X</button>
-  <small style="opacity:.6">version 19</small>
+  <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet AgricMate</button>
+  <small style="opacity:.6">version 20</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -229,13 +229,13 @@ ul.plan{padding-left:20px}
 <header>
   <button class="hbtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
   <div class="logo" aria-hidden="true"><img src="/jx-icon-192.png" alt=""></div>
-  <div class="htitle"><h1>JONAH_X</h1><p>Agricultural intelligence</p></div>
+  <div class="htitle"><h1>AgricMate</h1><p>Agricultural intelligence</p></div>
   <button class="hbtn" id="topNew" type="button" aria-label="New chat">✎</button>
 </header>
 
 <div id="scrim"></div>
 <aside id="drawer" aria-label="Menu" inert>
-  <div class="dhead"><strong>JONAH_X</strong><button class="hbtn dark" id="dclose" type="button" aria-label="Close menu">✕</button></div>
+  <div class="dhead"><strong>AgricMate</strong><button class="hbtn dark" id="dclose" type="button" aria-label="Close menu">✕</button></div>
   <input type="text" id="dq" placeholder="🔍 Search chats">
   <div class="usage" id="usageDrawer" style="padding:6px 16px"></div>
   <div class="dnav">
@@ -258,16 +258,16 @@ ul.plan{padding-left:20px}
 <div id="irrBanner" class="rvalert" hidden style="margin:0 16px 10px"><span></span> <button class="soft" id="irrOpen" type="button" style="margin-left:6px;padding:6px 12px">Open My Farm</button></div>
 <main>
   <section id="assistant" class="on">
-    <h2>Talk to JONAH_X</h2>
+    <h2>Talk to AgricMate</h2>
     <p class="sub">Ask about crops, soil, irrigation, pests or plant health.</p>
     <div id="log" aria-live="polite"></div>
     <div id="attRow" class="thumbs" style="margin-bottom:8px"></div>
     <form id="chatForm" class="row">
-      <input type="text" id="q" placeholder="Ask JONAH_X anything…" autocomplete="off">
+      <input type="text" id="q" placeholder="Ask AgricMate anything…" autocomplete="off">
       <button class="act" id="send" type="submit">Send</button>
     </form>
     <div class="row" style="margin-top:10px">
-      <button class="act" id="callBtn" type="button">📞 Call JONAH_X</button>
+      <button class="act" id="callBtn" type="button">📞 Call AgricMate</button>
       <button class="soft" id="attBtn" type="button">📎 Photo / video</button>
       <input type="file" id="attIn" accept="image/*,video/*" multiple hidden>
       <button class="soft" id="imgBtn" type="button">🎨 Picture</button>
@@ -300,7 +300,7 @@ ul.plan{padding-left:20px}
 
   <section id="farm">
     <h2>My Farm Projects</h2>
-    <p class="sub">Keep your plots and crops here, then ask JONAH_X about any of them. Under each project you can set an irrigation reminder.</p>
+    <p class="sub">Keep your plots and crops here, then ask AgricMate about any of them. Under each project you can set an irrigation reminder.</p>
     <div class="row" style="flex-direction:column;align-items:stretch">
       <input type="text" id="pname" placeholder="Project name (e.g. Cassava plot A)">
       <input type="text" id="pcrop" placeholder="Crop (optional)">
@@ -355,10 +355,10 @@ ul.plan{padding-left:20px}
     </div>
     <div class="fact"><b>Voice</b>
       <label class="row" style="gap:6px"><input type="checkbox" id="speakBack" checked> Read replies aloud</label>
-      <div class="row" style="gap:8px;margin-top:10px"><span>JONAH_X voice:</span>
+      <div class="row" style="gap:8px;margin-top:10px"><span>AgricMate voice:</span>
         <select id="voiceGender"><option value="female">Female (Sarah)</option><option value="male">Male (Jonah)</option></select>
       </div>
-      <p class="sub" style="margin:4px 0 0;font-size:.85rem">The welcome intro always uses the male voice. If your phone has only one kind of voice, JONAH_X changes its pitch to sound different.</p>
+      <p class="sub" style="margin:4px 0 0;font-size:.85rem">The welcome intro always uses the male voice. If your phone has only one kind of voice, AgricMate changes its pitch to sound different.</p>
       <button class="soft" id="testVoice" type="button" style="margin-top:8px">🔊 Test voice</button>
       <label class="row" style="gap:6px;margin-top:10px"><input type="checkbox" id="barge"> Let me interrupt calls by talking (experimental, best with earphones)</label>
     </div>
@@ -366,7 +366,7 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">JONAH_X · version 19</p>
+    <p class="status">AgricMate · version 20</p>
   </section>
 
   <section id="rover">
@@ -417,9 +417,9 @@ const history = [];
 const langName = () => $("#lang").value.split("|")[0];
 const langCode = () => $("#lang").value.split("|")[1];
 const tidy = (t) => String(t).split(/(```[\s\S]*?```)/g).map((p, i) => (i % 2 ? p : p.replace(/\*\*|__/g, "").replace(/^#{1,6}\s*/gm, "").replace(/^\s*[*-]\s+/gm, "• ").replace(/`/g, ""))).join("").trim();
-const pn = (g) => ((g || $("#voiceGender").value) === "male" ? "Jonah X" : "Sarah X");
+const pn = (g) => ((g || $("#voiceGender").value) === "male" ? "Jonah" : "Sarah");
 const userName = () => ($("#myname").value || "").trim();
-const who = (extra) => langName() + ". Your name is " + pn() + ", the AI agricultural assistant. Never call yourself " + (pn() === "Jonah X" ? "Sarah X" : "Jonah X")
+const who = (extra) => langName() + ". Your name is " + pn() + ", the AI agricultural assistant inside the AgricMate app. Never call yourself " + (pn() === "Jonah" ? "Sarah" : "Jonah")
   + (userName() ? ". The person you are talking to is called " + userName() + ". Use their name naturally now and then, not in every reply" : "")
   + ". You are an AI assistant built into this farming app. If asked who made you, say you are an AI assistant inside this app. Never claim to be human, never say you were not built on AI, and never invent facts about yourself, your makers, or where the user lives"
   + (extra ? ". " + extra : "");
@@ -446,7 +446,7 @@ $("#myname").oninput = () => { saveSettings(); updateAvatar(); };
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw-jx.js").catch(() => {}));
 }
-window.addEventListener("offline", () => { $("#status").textContent = "Offline. The app works, but JONAH_X can't answer until you're back online."; });
+window.addEventListener("offline", () => { $("#status").textContent = "Offline. The app works, but AgricMate can't answer until you're back online."; });
 window.addEventListener("online", () => { $("#status").textContent = "Back online."; });
 
 // Menu (drawer) and tabs
@@ -559,7 +559,7 @@ function acShow(kind, msg) {
     if (!man && !u.card) $("#acPayErr").textContent = "Payment is not set up yet. Please try again later.";
   } else {
     $("#acTitle").textContent = acMode === "signup" ? "Create your account" : "Sign in";
-    $("#acSub").textContent = msg || "Sign in so JONAH_X can keep your free messages and your paid plan safe.";
+    $("#acSub").textContent = msg || "Sign in so AgricMate can keep your free messages and your paid plan safe.";
     $("#acTabUp").classList.toggle("on", acMode === "signup");
     $("#acTabIn").classList.toggle("on", acMode === "login");
     $("#acPw").autocomplete = acMode === "signup" ? "new-password" : "current-password";
@@ -673,7 +673,7 @@ async function call(payload) {
   try {
     r = await fetch(API, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, auth ? { Authorization: "Bearer " + auth.token } : {}), body: JSON.stringify(payload) });
   } catch {
-    throw new Error("No internet connection. JONAH_X needs internet to answer, but the app itself still opens offline.");
+    throw new Error("No internet connection. AgricMate needs internet to answer, but the app itself still opens offline.");
   }
   const text = await r.text();
   let data;
@@ -704,7 +704,7 @@ function pictureUrl(prompt) {
 function imageEl(url) {
   const box = mk("div", "pic");
   const img = document.createElement("img");
-  img.alt = "Picture made by JONAH_X"; img.src = url;
+  img.alt = "Picture made by AgricMate"; img.src = url;
   const note = mk("small", "", "Making your picture… this can take up to a minute.");
   img.onload = () => { note.textContent = ""; };
   img.onerror = () => { note.textContent = "The free picture service didn't answer. Try again in a minute."; };
@@ -811,7 +811,7 @@ function hideVoiceNote() { if (voiceNoteUp) $("#toast").style.display = "none"; 
 function showVoiceNote(msg) {
   const t = $("#toast");
   voiceNoteUp = !msg;
-  t.textContent = msg || "🔇 JONAH_X can't speak here. Turn up your media volume (not just ringer), make sure your phone has a text-to-speech voice, or try the deployed site.";
+  t.textContent = msg || "🔇 AgricMate can't speak here. Turn up your media volume (not just ringer), make sure your phone has a text-to-speech voice, or try the deployed site.";
   t.style.display = "block";
   setTimeout(() => (t.style.display = "none"), 9000);
 }
@@ -829,7 +829,7 @@ function speakInner(text, lang, hooks, gender) {
     lang = lang || langCode();
     const pick = pickVoice(lang, gender), voice = pick.v;
     if (!voice && voices.length && !/^en/i.test(lang)) {
-      showVoiceNote("🔇 This phone has no " + langName() + " voice, so JONAH_X will show text only.");
+      showVoiceNote("🔇 This phone has no " + langName() + " voice, so AgricMate will show text only.");
       return res();
     }
     const parts = splitParts(text);
@@ -954,7 +954,7 @@ $("#chatForm").onsubmit = async (e) => {
   const imgs = atts.flatMap((a) => a.images);
   history.push({ role: "user", content: atts.length ? "(I attached " + attDesc(atts) + ".) " + q : q });
   $("#send").disabled = true;
-  $("#status").textContent = "JONAH_X is thinking…";
+  $("#status").textContent = "AgricMate is thinking…";
   try {
     const msgs = history.map((m, i) => (i === history.length - 1 && imgs.length ? { ...m, images: imgs } : m));
     const { reply: raw, sources } = await call({ mode: "chat", messages: msgs, language: who() });
@@ -1085,7 +1085,7 @@ function renderFarm() {
       it.appendChild(done);
     }
     const r = el("div", "row");
-    const ask = el("button", "act", "Ask JONAH_X"); ask.type = "button";
+    const ask = el("button", "act", "Ask AgricMate"); ask.type = "button";
     ask.onclick = () => { showTab("assistant"); $("#q").value = `About my farm project "${p.name}"${p.crop ? " (" + p.crop + ")" : ""}: `; $("#q").focus(); };
     const del = el("button", "soft", "Delete"); del.type = "button";
     del.onclick = () => { removeById(projects, p.id); store.set("jx_projects", projects); renderFarm(); };
@@ -1172,7 +1172,7 @@ async function startCall() {
   $("#call").classList.add("on");
   const ct = $("#callText");
   ct.textContent = ""; delete ct.dataset.stop;
-  setState("JONAH_X is speaking…", "talk");
+  setState("AgricMate is speaking…", "talk");
   await talkType(ct, "Hi" + (userName() ? " " + userName() : "") + ", this is " + pn() + ". How can I help you today?", undefined, null, 50);
   let errors = 0, pending = "";
   while (callOn) {
@@ -1184,7 +1184,7 @@ async function startCall() {
       if (err === "not-allowed" || err === "service-not-allowed") {
         endCall(); showVoiceNote("🎙️ The microphone is blocked. Allow the microphone for this site in Chrome settings."); return;
       }
-      if (err === "language-not-supported") { recLang = "en-US"; showVoiceNote("🎙️ Your phone can't listen in " + langName() + ", so JONAH_X will listen in English."); continue; }
+      if (err === "language-not-supported") { recLang = "en-US"; showVoiceNote("🎙️ Your phone can't listen in " + langName() + ", so AgricMate will listen in English."); continue; }
       if (++errors > 5) { endCall(); showVoiceNote("📞 The call dropped. Check your internet and try again."); return; }
       await sleep(700); continue;
     }
@@ -1201,7 +1201,7 @@ async function startCall() {
     } catch (err) { reply = err.message; ok = false; }
     if (!callOn) break;
     if (ok) { history.push({ role: "assistant", content: reply }); saveChat(); add("bot", reply); }
-    setState("JONAH_X is speaking…", "talk");
+    setState("AgricMate is speaking…", "talk");
     delete ct.dataset.stop;
     const w = watchInterrupt(reply);
     await talkType(ct, reply, undefined, null, 50);
@@ -1220,7 +1220,7 @@ $("#muteBtn").onclick = () => {
 function interruptSpeech() { $("#callText").dataset.stop = "1"; stopSpeech(); }
 $("#call").addEventListener("click", (e) => { if (!e.target.closest("#callBar")) interruptSpeech(); });
 
-// Optional: stop talking when the person starts speaking (ignores JONAH_X's own voice)
+// Optional: stop talking when the person starts speaking (ignores AgricMate's own voice)
 function watchInterrupt(spoken) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const out = { text: "", hit: false, done: null, stop() {} };
@@ -1466,7 +1466,7 @@ function afterEnter() {
 }
 
 // Welcome
-const introText = (n) => "Welcome to Jonah X" + (n ? ", " + n : "") + ". I am your agricultural intelligence assistant. I can answer your farming questions, look at a plant through your camera and tell you what is wrong, and soon I will guide a rover around your farm. Let's begin.";
+const introText = (n) => "Welcome to AgricMate" + (n ? ", " + n : "") + ". I am your agricultural intelligence assistant. I can answer your farming questions, look at a plant through your camera and tell you what is wrong, and soon I will guide a rover around your farm. Let's begin.";
 let begun = false;
 async function begin() {
   if (begun) return;
@@ -1609,6 +1609,22 @@ $("#snap").onclick = () => { if (scanning) grab(); };
 $("#closeCam").onclick = closeScanner;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Carry the scan into the chat so the person can keep asking about it
+let scanSummary = "";
+function chatAboutScan() {
+  if (!scanSummary) return;
+  const b = $("#chatAbout"); if (b) b.disabled = true;
+  const ask = "I scanned my plant with Plant Doctor. Here is the result, I want to ask you more about it.";
+  history.push({ role: "user", content: ask });
+  history.push({ role: "assistant", content: scanSummary });
+  saveChat();
+  showTab("assistant");
+  add("user", ask);
+  add("bot", scanSummary, "", false, null, true);
+  $("#q").placeholder = "Ask more about this plant…";
+  setTimeout(() => $("#q").focus(), 150);
+  scanSummary = "";
+}
 $("#diagnose").onclick = async () => {
   $("#diagnose").disabled = true;
   $("#dstatus").textContent = "Examining the leaf…";
@@ -1623,14 +1639,33 @@ $("#diagnose").onclick = async () => {
         <h2 style="margin-top:10px">${esc(r.likely_issue)}</h2>
         <div class="fact"><b>Confidence ${conf}%</b><div class="bar"><i style="width:${conf}%"></i></div></div>
         <div class="fact"><b>Plant</b>${esc(r.plant)}</div>
-        <div class="fact"><b>What JONAH_X sees</b>${esc(r.what_i_see)}</div>
+        <div class="fact"><b>What AgricMate sees</b>${esc(r.what_i_see)}</div>
         ${r.other_possibilities?.length ? `<div class="fact"><b>Other possibilities</b>${esc(r.other_possibilities.join(", "))}</div>` : ""}
         <div class="fact"><b>Treatment</b>${esc(r.treatment)}</div>
         <div class="note"><b>Quantities:</b> ${esc(r.chemical_note)}<br><b>Safety:</b> ${esc(r.safety)}</div>
         ${r.need_better_photo ? `<div class="fact"><b>Better photo</b>${esc(r.photo_tip)}</div>` : ""}
-        <button class="soft" id="say" style="margin-top:12px">🔊 Read aloud</button>`;
+        <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="act" id="chatAbout" type="button">💬 Chat about this</button>
+          <button class="soft" id="say" type="button">🔊 Read aloud</button>
+        </div>`;
       $("#say").onclick = () => speak(`${r.likely_issue}. ${r.what_i_see}. ${r.treatment}`);
+      const conf2 = Math.max(0, Math.min(100, Number(r.confidence) || 0));
+      scanSummary = [
+        "Plant Doctor result for the photo I just scanned:",
+        "Plant: " + (r.plant || "unknown"),
+        "Status: " + (r.status || "unknown") + ". Likely issue: " + (r.likely_issue || "unknown") + " (confidence " + conf2 + "%).",
+        "What I see: " + (r.what_i_see || ""),
+        r.other_possibilities && r.other_possibilities.length ? "Other possibilities: " + r.other_possibilities.join(", ") + "." : "",
+        "Treatment: " + (r.treatment || ""),
+        r.chemical_note ? "Quantities: " + r.chemical_note : "",
+        r.safety ? "Safety: " + r.safety : "",
+      ].filter(Boolean).join("\n");
     }
+    if (!r) {
+      scanSummary = "Plant Doctor reply for the photo I just scanned:\n" + String(reply || "");
+      box.insertAdjacentHTML("beforeend", `<div class="row" style="margin-top:12px"><button class="act" id="chatAbout" type="button">💬 Chat about this</button></div>`);
+    }
+    $("#chatAbout").onclick = chatAboutScan;
     box.style.display = "block";
     $("#dstatus").textContent = "";
   } catch (err) {
