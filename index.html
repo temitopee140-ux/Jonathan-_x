@@ -94,6 +94,13 @@ textarea{font:inherit;padding:12px 14px;border:1px solid var(--line);border-radi
 .rvcam{position:relative;background:#0b1f14;border-radius:14px;overflow:hidden;aspect-ratio:16/9;margin:10px 0}
 .rvcam video,.rvcam img{width:100%;height:100%;object-fit:cover;display:block}
 #rvCamNote{position:absolute;inset:0;display:grid;place-items:center;color:#9fb8a7;text-align:center;padding:12px}
+.eyecam{position:relative;background:#0b1f14;border-radius:14px;overflow:hidden;aspect-ratio:3/4;max-height:52vh;margin:10px auto;width:100%}
+.eyecam video{width:100%;height:100%;object-fit:cover;display:block}
+#eyesNote{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cfe6d8;text-align:center;padding:16px}
+#eyesArrow{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:3rem;line-height:1;background:rgba(18,61,43,.82);color:#fff;border-radius:18px;padding:6px 20px}
+.eyestate{border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:.95rem;font-weight:600;background:var(--mist)}
+.eyestate.near{background:#fdf0dc;border:1px solid #efc98a;color:#7a4a05}
+.eyestate.blocked{background:#fbe0e0;border:1px solid #e9a3a3;color:#7d1d1d}
 .rvalert{background:#fdf0dc;border:1px solid #efc98a;color:#7a4a05;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:.92rem}
 #rvSim{position:absolute;right:8px;bottom:8px;width:42%;border-radius:10px;background:rgba(238,245,239,.92);border:1px solid var(--line)}
 .dp{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,64px);gap:8px;max-width:290px;margin:10px auto}
@@ -208,12 +215,12 @@ ul.plan{padding-left:20px}
 </div></div>
 <div id="splash" role="dialog" aria-label="Welcome">
   <button class="soft" id="skip" type="button">Skip</button>
-  <div class="orb" id="orb"><img src="/jx-logo.png" alt="AgricMate logo"></div>
+  <div class="orb" id="orb"><img src="/intro-logo.png" alt="AgricMate logo" onerror="this.onerror=null;this.src='/jx-logo.png'"></div>
   <div id="splashText" aria-live="polite"></div>
   <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
   <input type="text" id="nameIn" placeholder="Your name (so I can greet you)" autocomplete="given-name" style="width:min(80vw,320px);text-align:center;background:rgba(255,255,255,.95)">
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet AgricMate</button>
-  <small style="opacity:.6">version 20</small>
+  <small style="opacity:.6">version 21</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -243,6 +250,7 @@ ul.plan{padding-left:20px}
     <button class="navitem" data-tab="doctor" type="button"><span>🌿</span>Plant Doctor</button>
     <button class="navitem" data-tab="farm" type="button"><span>🌾</span>My Farm</button>
     <button class="navitem" data-tab="library" type="button"><span>📚</span>Library</button>
+    <button class="navitem" data-tab="eyes" type="button"><span>👁️</span>Live Eyes</button>
     <button class="navitem" data-tab="rover" type="button"><span>🤖</span>Rover</button>
     <button class="navitem" data-tab="settings" type="button"><span>⚙️</span>Settings</button>
   </div>
@@ -366,7 +374,33 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">AgricMate · version 20</p>
+    <p class="status">AgricMate · version 21</p>
+  </section>
+
+  <section id="eyes">
+    <h2>Live Eyes</h2>
+    <p class="sub" style="margin-bottom:8px">Hold the phone in front of you, camera facing forward. AgricMate looks every few seconds, warns you about things in the way, and tells you where to go. You are the rover's wheels for now.</p>
+    <input id="eyesGoal" type="text" maxlength="100" placeholder="Where to? (optional) e.g. the end of the maize row" style="width:100%;margin-bottom:8px">
+    <div class="row" style="justify-content:space-between">
+      <span class="pill" id="eyesPill">Off</span>
+      <button class="act" id="eyesGo" type="button">Start Live Eyes</button>
+    </div>
+    <div class="eyecam">
+      <video id="eyesVideo" playsinline muted autoplay></video>
+      <div id="eyesNote">Camera off</div>
+      <div id="eyesArrow" hidden>▲</div>
+    </div>
+    <div id="eyesState" class="eyestate" aria-live="polite">Tap Start. Allow the camera when your phone asks.</div>
+    <div class="row">
+      <button class="soft" id="eyesVoice" type="button">🔊 Voice: on</button>
+      <select id="eyesGap" aria-label="How often to look">
+        <option value="3500">Look every 3.5 s</option>
+        <option value="5000" selected>Look every 5 s</option>
+        <option value="8000">Look every 8 s (saves messages)</option>
+      </select>
+    </div>
+    <p class="status" id="eyesInfo">Each look uses 1 message. It pauses by itself when the picture has not changed, and stops after 40 looks.</p>
+    <p class="status">AgricMate is an AI and can miss things, especially holes, steps, water, traffic and low branches. Keep your own eyes on the ground and never use this near a road.</p>
   </section>
 
   <section id="rover">
@@ -461,6 +495,7 @@ function closeDrawer() {
 }
 function showTab(id) {
   try { if (id !== "rover" && rover.on) roverDeactivate(); } catch {}
+  try { if (id !== "eyes" && eyes.on) eyesStop("Stopped."); } catch {}
   document.querySelectorAll("#drawer .navitem").forEach((x) => x.classList.toggle("active", x.dataset.tab === id));
   document.querySelectorAll("section").forEach((x) => x.classList.toggle("on", x.id === id));
   const draw = { farm: renderFarm, library: renderLibrary, history: renderHistory }[id];
@@ -693,6 +728,98 @@ async function call(payload) {
   if (data.usage) setUsage(data.usage);
   return data;
 }
+
+
+// Live Eyes: camera frames -> AI -> spoken directions (you act as the rover)
+const eyes = { on: false, stream: null, tm: null, busy: false, voice: true, n: 0, lastSay: "", lastAt: 0, lastThumb: null, last: "", lock: null };
+const ARROWS = { forward: "▲", left: "◀", right: "▶", back: "▼", stop: "■" };
+function eyesSet(msg, cls) { const b = $("#eyesState"); b.textContent = msg; b.className = "eyestate" + (cls ? " " + cls : ""); }
+async function eyesStart() {
+  if (eyes.on) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { eyesSet("This browser cannot open the camera. Try Chrome on your phone."); return; }
+  try {
+    eyes.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 960 } }, audio: false });
+  } catch {
+    eyesSet("The camera was blocked. Allow the camera for this app in your phone settings, then try again."); return;
+  }
+  const v = $("#eyesVideo"); v.srcObject = eyes.stream; try { await v.play(); } catch {}
+  $("#eyesNote").hidden = true;
+  eyes.on = true; eyes.n = 0; eyes.lastThumb = null; eyes.last = ""; eyes.lastSay = "";
+  try { if (navigator.wakeLock) eyes.lock = await navigator.wakeLock.request("screen"); } catch {}
+  $("#eyesGo").textContent = "Stop Live Eyes"; $("#eyesPill").textContent = "Looking";
+  eyesSet("Starting… keep the phone up, camera facing forward.");
+  eyesSay("Live eyes on. Hold the phone steady and walk slowly.", true);
+  eyes.tm = setTimeout(eyesTick, 1200);
+}
+function eyesStop(msg) {
+  const was = eyes.on;
+  eyes.on = false; clearTimeout(eyes.tm);
+  try { if (eyes.stream) eyes.stream.getTracks().forEach((t) => t.stop()); } catch {}
+  eyes.stream = null;
+  try { if (eyes.lock) eyes.lock.release(); } catch {}
+  eyes.lock = null;
+  const v = $("#eyesVideo"); if (v) v.srcObject = null;
+  $("#eyesNote").hidden = false; $("#eyesArrow").hidden = true;
+  $("#eyesGo").textContent = "Start Live Eyes"; $("#eyesPill").textContent = "Off";
+  if (was) { stopSpeech(); eyesSet(msg || "Stopped."); }
+}
+function eyesSay(text, force) {
+  if (!eyes.voice || !text) return;
+  const now = Date.now();
+  if (!force && text === eyes.lastSay && now - eyes.lastAt < 9000) return;
+  eyes.lastSay = text; eyes.lastAt = now;
+  speak(text);
+}
+// Small grayscale picture used to tell "too dark" and "nothing changed" without asking the AI
+function eyesThumb(v) {
+  const c = document.createElement("canvas"); c.width = 24; c.height = 32;
+  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(v, 0, 0, 24, 32);
+  const d = x.getImageData(0, 0, 24, 32).data, g = new Array(768);
+  for (let i = 0; i < 768; i++) g[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
+  return g;
+}
+async function eyesTick() {
+  if (!eyes.on) return;
+  const gap = Number($("#eyesGap").value) || 5000;
+  const next = () => { if (eyes.on) eyes.tm = setTimeout(eyesTick, gap); };
+  const v = $("#eyesVideo");
+  if (eyes.busy || !v.videoWidth) return next();
+  const th = eyesThumb(v), mean = th.reduce((a, b) => a + b, 0) / th.length;
+  if (mean < 22) {
+    eyesSet("It is too dark to see. Move to light.", "near"); $("#eyesArrow").textContent = ARROWS.stop; $("#eyesArrow").hidden = false;
+    eyesSay("It is too dark. Stop.");
+    return next();
+  }
+  if (eyes.lastThumb) {
+    let diff = 0; for (let i = 0; i < th.length; i++) diff += Math.abs(th[i] - eyes.lastThumb[i]);
+    if (diff / th.length < 3 && eyes.last) { eyes.lastThumb = th; return next(); }
+  }
+  eyes.lastThumb = th;
+  if (eyes.n >= 40) { eyesStop("Stopped after 40 looks to save your messages. Tap Start to go on."); return; }
+  const w = Math.min(512, v.videoWidth), h = Math.round(w * v.videoHeight / v.videoWidth);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  c.getContext("2d").drawImage(v, 0, 0, w, h);
+  const image = c.toDataURL("image/jpeg", 0.6);
+  eyes.busy = true; eyes.n++;
+  try {
+    const { result: r } = await call({ mode: "eyes", image, language: langName(), messages: [{ role: "user", content: "frame", goal: $("#eyesGoal").value.trim(), last: eyes.last }] });
+    if (!eyes.on) return;
+    eyes.last = r.say || "";
+    const bad = r.obstacle === "near" || r.obstacle === "blocked";
+    if (bad && r.action === "forward") r.action = "stop";
+    $("#eyesArrow").textContent = ARROWS[r.action] || "■"; $("#eyesArrow").hidden = false;
+    eyesSet((bad ? "⚠️ " : "") + (r.say || "…") + (r.seen ? "  (" + r.seen + ")" : ""), bad ? r.obstacle : "");
+    if (bad) { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {} }
+    eyesSay(r.say, bad);
+    $("#eyesInfo").textContent = "Look " + eyes.n + " of 40. Each look uses 1 message.";
+  } catch (e) {
+    eyesStop(e.message || "Something went wrong."); return;
+  } finally { eyes.busy = false; }
+  next();
+}
+$("#eyesGo").onclick = () => (eyes.on ? eyesStop("Stopped.") : eyesStart());
+$("#eyesVoice").onclick = () => { eyes.voice = !eyes.voice; $("#eyesVoice").textContent = eyes.voice ? "🔊 Voice: on" : "🔇 Voice: off"; if (!eyes.voice) stopSpeech(); };
+document.addEventListener("visibilitychange", () => { if (document.hidden && eyes.on) eyesStop("Paused because you left the app. Tap Start to go on."); });
 
 // Chat
 function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
