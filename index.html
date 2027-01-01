@@ -136,6 +136,18 @@ input[type=number],input[type=time]{font:inherit;padding:10px;border:1px solid v
 .note{background:#fdf6e6;border:1px solid #efd9a0;border-radius:14px;padding:10px 14px;font-size:.92rem}
 .pill{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--mist);font-size:.85rem;font-weight:600}
 ul.plan{padding-left:20px}
+#tour{position:fixed;inset:0;z-index:55;background:radial-gradient(circle at 50% 22%,#2a6e4a,#0e2b1f);color:#fff;display:flex;flex-direction:column}
+#tourSlides{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#tourSlides::-webkit-scrollbar{display:none}
+.tslide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 30px}
+.tslide .ti{width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.13);display:grid;place-items:center;font-size:54px;margin-bottom:22px}
+.tslide h3{font-size:1.5rem;margin:0 0 10px}
+.tslide p{max-width:340px;font-size:1.05rem;line-height:1.55;margin:0;opacity:.92}
+#tourBar{padding:14px 20px calc(18px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:10px}
+#tourDots{display:flex;gap:7px}
+#tourDots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35)}
+#tourDots i.on{background:#fff;width:22px;border-radius:6px}
+#tourSkip{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.15);color:#fff}
 #splash{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 28%,#2a6e4a,#0e2b1f);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;gap:20px}
 .orb{width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:46px}
 .orb.talk{animation:pulse 1.4s infinite}
@@ -213,6 +225,18 @@ ul.plan{padding-left:20px}
   </div>
   <button class="soft big" id="acClose" type="button" style="width:100%;margin-top:8px">Close</button>
 </div></div>
+<div id="tour" role="dialog" aria-label="What AgricMate can do">
+  <button class="soft" id="tourSkip" type="button">Skip</button>
+  <div id="tourSlides">
+    <div class="tslide"><div class="ti">💬</div><h3>Ask anything about farming</h3><p>Type or speak in English, Yorùbá, Pidgin and more. Jonah or Sarah answers in a voice you choose. You can also send photos and short videos.</p></div>
+    <div class="tslide"><div class="ti">🌿</div><h3>Plant Doctor</h3><p>Point your camera at a leaf. AgricMate checks it for disease and pests, and tells you what to do. Then tap Chat about this to ask more.</p></div>
+    <div class="tslide"><div class="ti">👁️</div><h3>Live Eyes</h3><p>Hold up your phone and walk. AgricMate watches through the camera, warns you about things in the way and tells you where to go.</p></div>
+    <div class="tslide"><div class="ti">🤖</div><h3>Rover</h3><p>Drive your AgricMate rover from your phone. Hold an arrow to move, or use your voice.</p></div>
+    <div class="tslide"><div class="ti">🌾</div><h3>My Farm</h3><p>Keep your plots and crops, add notes, and set irrigation reminders so you never forget to water.</p></div>
+    <div class="tslide"><div class="ti">📚</div><h3>Library and free daily messages</h3><p>Save the best answers to your Library. You get 25 free messages every day, and you can upgrade for more.</p></div>
+  </div>
+  <div id="tourBar"><button class="soft" id="tourBack" type="button" style="color:#fff;background:rgba(255,255,255,.15)">Back</button><div id="tourDots"><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="act" id="tourNext" type="button" style="background:#fff;color:var(--deep)">Next</button></div>
+</div>
 <div id="splash" role="dialog" aria-label="Welcome">
   <button class="soft" id="skip" type="button">Skip</button>
   <div class="orb" id="orb"><img src="/intro-logo.png" alt="AgricMate logo" onerror="this.onerror=null;this.src='/jx-logo.png'"></div>
@@ -220,7 +244,7 @@ ul.plan{padding-left:20px}
   <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
   <input type="text" id="nameIn" placeholder="Your name (so I can greet you)" autocomplete="given-name" style="width:min(80vw,320px);text-align:center;background:rgba(255,255,255,.95)">
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet AgricMate</button>
-  <small style="opacity:.6">version 21</small>
+  <small style="opacity:.6">version 22</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -340,6 +364,7 @@ ul.plan{padding-left:20px}
     <div class="fact"><b>Account</b>
       <div class="usage" id="acctInfo">Not signed in.</div>
       <div class="row" style="gap:8px;margin-top:8px">
+        <button class="soft" id="tourAgain" type="button">Show feature tour</button>
         <button class="act" id="acctUp" type="button">Upgrade</button>
         <button class="soft" id="acctOut" type="button">Sign out</button>
         <button class="soft" id="pwToggle" type="button">Change password</button>
@@ -374,7 +399,7 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">AgricMate · version 21</p>
+    <p class="status">AgricMate · version 22</p>
   </section>
 
   <section id="eyes">
@@ -1591,6 +1616,31 @@ function afterEnter() {
   if (!auth) setTimeout(() => openAcct("signup"), 400);
   else acc("me").then(setUsage).catch(() => {});
 }
+
+
+// Feature tour shown before the intro (first launch, and from Settings)
+function tourClose() {
+  try { localStorage.setItem("jx_tour", "1"); } catch {}
+  const t = $("#tour"); if (t) t.hidden = true;
+}
+function tourOpen() {
+  const t = $("#tour"); if (!t) return;
+  t.hidden = false; $("#tourSlides").scrollLeft = 0; tourPaint();
+}
+function tourPaint() {
+  const box = $("#tourSlides"), n = box.children.length;
+  const i = Math.max(0, Math.min(n - 1, Math.round(box.scrollLeft / (box.clientWidth || 1))));
+  document.querySelectorAll("#tourDots i").forEach((d, k) => d.classList.toggle("on", k === i));
+  $("#tourBack").style.visibility = i === 0 ? "hidden" : "visible";
+  $("#tourNext").textContent = i === n - 1 ? "Get started" : "Next";
+  $("#tourSlides").dataset.i = i;
+}
+$("#tourSlides").addEventListener("scroll", tourPaint, { passive: true });
+$("#tourNext").onclick = () => { const b = $("#tourSlides"), i = Number(b.dataset.i || 0); if (i >= b.children.length - 1) tourClose(); else b.scrollTo({ left: (i + 1) * b.clientWidth, behavior: "smooth" }); };
+$("#tourBack").onclick = () => { const b = $("#tourSlides"), i = Number(b.dataset.i || 0); b.scrollTo({ left: Math.max(0, i - 1) * b.clientWidth, behavior: "smooth" }); };
+$("#tourSkip").onclick = tourClose;
+$("#tourAgain").onclick = () => { showTab("assistant"); tourOpen(); };
+{ let seen = false; try { seen = localStorage.getItem("jx_tour") === "1"; } catch {} if (seen) $("#tour").hidden = true; else tourPaint(); }
 
 // Welcome
 const introText = (n) => "Welcome to AgricMate" + (n ? ", " + n : "") + ". I am your agricultural intelligence assistant. I can answer your farming questions, look at a plant through your camera and tell you what is wrong, and soon I will guide a rover around your farm. Let's begin.";
