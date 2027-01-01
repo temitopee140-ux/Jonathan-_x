@@ -38,6 +38,15 @@ How to answer:
 - You are an AI assistant. If asked who made you, say you are an AI assistant inside this app. Never claim to be human, and never say you were built by named people or companies you were not told about.
 - If the person already told you what they want, answer it first. Ask at most one short question, and only if you really need it.`;
 
+
+const EYES_RULES = `You are the eyes of a small rover inside the AgricMate app. A person is carrying the phone camera and acting as the rover's wheels. You get ONE camera frame taken from the person's hand, facing forward. Decide the next move for a walking person.
+Return ONLY a JSON object with these keys:
+"action": one of "forward", "left", "right", "stop", "back"
+"obstacle": "none", "far", "near" or "blocked" (near = within about 2 steps, blocked = cannot go forward at all)
+"seen": what you see in at most 12 words (for example "a dirt path with a fence on the left")
+"say": one short spoken instruction, at most 14 words, like "Path is clear, keep walking forward." or "Bucket ahead. Turn right."
+Rules: if something is close in front (a person, animal, hole, wall, vehicle, bucket, plant bed, water, a step or a drop), set obstacle to near or blocked and never say forward. If the picture is too dark, blurry or pointing at the ground or sky, use action "stop" and say to hold the phone up and steady. Never guess at things you cannot see. If a goal is given, steer toward it when it is safe. Say the drop, water, road or vehicle warnings first. You are an AI, not a safety device: the person must watch where they walk.`;
+
 const PLANT_RULES = `${BASE_RULES}
 You are examining a photo of a plant. Reply ONLY with JSON in this shape:
 {"plant":"species or 'unknown'","status":"healthy | issue_found | unclear",
@@ -64,14 +73,20 @@ function cleanKey(k) {
 
 const NEEDS_SEARCH = /link|url|website|source|latest|news|price|market|research|search|video|tutorial|watch|buy|where can|where to|current|today|this week|this year|datasheet|documentation|pinout|wiring diagram|guide|course|google|youtube/i;
 
+function eyesPrompt(messages) {
+  const m = messages[messages.length - 1] || {};
+  return "Look at this frame." + (m.goal ? " Goal: " + String(m.goal).slice(0, 120) + "." : "") + (m.last ? " Your last instruction was: " + String(m.last).slice(0, 120) + "." : "");
+}
+
 async function callGemini(system, mode, messages, image, pics) {
   const key = cleanKey(process.env.GEMINI_API_KEY);
   if (!/^[\x21-\x7E]+$/.test(key)) {
     return { ok: false, error: "The GEMINI_API_KEY saved in Vercel has a space, line break or odd character in it. Paste the key again and redeploy." };
   }
-  const contents = mode === "plant"
+  const imgMode = mode === "plant" || mode === "eyes";
+  const contents = imgMode
     ? [{ role: "user", parts: [
-        { text: "Please inspect this plant photo." },
+        { text: mode === "eyes" ? eyesPrompt(messages) : "Please inspect this plant photo." },
         { inline_data: { mime_type: "image/jpeg", data: String(image).split(",")[1] || "" } },
       ] }]
     : (() => {
@@ -85,7 +100,7 @@ async function callGemini(system, mode, messages, image, pics) {
   const payload = {
     systemInstruction: { parts: [{ text: system }] },
     contents,
-    ...(mode === "plant" ? { generationConfig: { responseMimeType: "application/json" } } : {}),
+    ...(imgMode ? { generationConfig: { responseMimeType: "application/json" } } : {}),
   };
   const lastUser = mode === "chat" ? String((messages[messages.length - 1] || {}).content || "") : "";
   let useSearch = mode === "chat" && !pics.length && NEEDS_SEARCH.test(lastUser);
@@ -120,9 +135,9 @@ async function callGemini(system, mode, messages, image, pics) {
 
 async function callOpenAI(system, mode, messages, image, pics) {
   const msgs = [{ role: "system", content: system }];
-  if (mode === "plant") {
+  if (mode === "plant" || mode === "eyes") {
     msgs.push({ role: "user", content: [
-      { type: "text", text: "Please inspect this plant photo." },
+      { type: "text", text: mode === "eyes" ? eyesPrompt(messages) : "Please inspect this plant photo." },
       { type: "image_url", image_url: { url: image } },
     ] });
   } else {
@@ -141,7 +156,7 @@ async function callOpenAI(system, mode, messages, image, pics) {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
     body: JSON.stringify({
       model: OPENAI_MODEL, messages: msgs, temperature: 0.3,
-      ...(mode === "plant" ? { response_format: { type: "json_object" } } : {}),
+      ...(mode === "plant" || mode === "eyes" ? { response_format: { type: "json_object" } } : {}),
     }),
   });
   const data = await r.json().catch(() => ({}));
@@ -158,7 +173,8 @@ module.exports = async (req, res) => {
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
   const { mode = "chat", messages = [], image, language = "English" } = body || {};
-  if (mode === "plant" && !image) return res.status(400).json({ error: "No image received." });
+  if ((mode === "plant" || mode === "eyes") && !image) return res.status(400).json({ error: "No image received." });
+  if (mode === "eyes" && String(image).length > 400000) return res.status(400).json({ error: "Frame too big." });
 
   const lastMsg = messages[messages.length - 1] || {};
   const pics = mode === "chat" ? parseImages(lastMsg.images) : [];
@@ -193,12 +209,21 @@ module.exports = async (req, res) => {
 
   const appFacts = `\nApp facts: each person gets ${L.FREE_DAILY} free messages per day in AgricMate (a photo or video counts as ${L.PHOTO_COST}). The free messages come back every day at midnight. After that a paid plan of N${L.PRICE_NAIRA.toLocaleString("en-NG")} for ${L.PLAN_DAYS} days gives ${L.PAID_DAILY} messages a day. If asked about limits or prices, say exactly this. Never say the app is unlimited.`;
   const wantsWiring = mode === "chat" && WIRING_RE.test(String(lastMsg.content || "")) ;
-  const system = (mode === "plant" ? PLANT_RULES : BASE_RULES) + appFacts + (wantsWiring ? WIRING_RULES : "") + `\nReply in ${language}.`;
+  const system = (mode === "plant" ? PLANT_RULES : mode === "eyes" ? EYES_RULES : BASE_RULES) + (mode === "eyes" ? "" : appFacts) + (wantsWiring ? WIRING_RULES : "") + `\nReply in ${language}.`;
   try {
     const out = useGemini
       ? await callGemini(system, mode, messages, image, pics)
       : await callOpenAI(system, mode, messages, image, pics);
     if (!out.ok) return res.status(502).json({ error: out.error });
+    if (mode === "eyes") {
+      const usage = await usageOut();
+      let r; try { r = JSON.parse(String(out.text).replace(/^```json|```$/g, "").trim()); } catch { r = null; }
+      if (!r || typeof r !== "object") return res.status(200).json({ result: { action: "stop", obstacle: "none", seen: "", say: "I could not read that view. Hold the phone steady." }, usage });
+      const ok = ["forward", "left", "right", "stop", "back"], ob = ["none", "far", "near", "blocked"];
+      const result = { action: ok.includes(r.action) ? r.action : "stop", obstacle: ob.includes(r.obstacle) ? r.obstacle : "none", seen: String(r.seen || "").slice(0, 120), say: String(r.say || "").slice(0, 140) };
+      if ((result.obstacle === "near" || result.obstacle === "blocked") && result.action === "forward") result.action = "stop";
+      return res.status(200).json({ result, usage });
+    }
     if (mode === "plant") {
       const usage = await usageOut();
       try { return res.status(200).json({ result: JSON.parse(out.text), usage }); }
