@@ -244,7 +244,7 @@ ul.plan{padding-left:20px}
   <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
   <input type="text" id="nameIn" placeholder="Your name (so I can greet you)" autocomplete="given-name" style="width:min(80vw,320px);text-align:center;background:rgba(255,255,255,.95)">
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet AgricMate</button>
-  <small style="opacity:.6">version 22</small>
+  <small style="opacity:.6">version 23</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -399,7 +399,7 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">AgricMate · version 22</p>
+    <p class="status">AgricMate · version 23</p>
   </section>
 
   <section id="eyes">
@@ -1640,7 +1640,7 @@ $("#tourNext").onclick = () => { const b = $("#tourSlides"), i = Number(b.datase
 $("#tourBack").onclick = () => { const b = $("#tourSlides"), i = Number(b.dataset.i || 0); b.scrollTo({ left: Math.max(0, i - 1) * b.clientWidth, behavior: "smooth" }); };
 $("#tourSkip").onclick = tourClose;
 $("#tourAgain").onclick = () => { showTab("assistant"); tourOpen(); };
-{ let seen = false; try { seen = localStorage.getItem("jx_tour") === "1"; } catch {} if (seen) $("#tour").hidden = true; else tourPaint(); }
+tourPaint(); // shown every time the app opens, before the intro
 
 // Welcome
 const introText = (n) => "Welcome to AgricMate" + (n ? ", " + n : "") + ". I am your agricultural intelligence assistant. I can answer your farming questions, look at a plant through your camera and tell you what is wrong, and soon I will guide a rover around your farm. Let's begin.";
