@@ -244,7 +244,7 @@ ul.plan{padding-left:20px}
   <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
   <input type="text" id="nameIn" placeholder="Your name (so I can greet you)" autocomplete="given-name" style="width:min(80vw,320px);text-align:center;background:rgba(255,255,255,.95)">
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet AgricMate</button>
-  <small style="opacity:.6">version 25</small>
+  <small style="opacity:.6">version 26</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -400,7 +400,7 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">AgricMate · version 25</p>
+    <p class="status">AgricMate · version 26</p>
   </section>
 
   <section id="eyes">
@@ -420,12 +420,14 @@ ul.plan{padding-left:20px}
     <div class="row">
       <button class="soft" id="eyesVoice" type="button">🔊 Voice: on</button>
       <button class="soft" id="eyesTorch" type="button">🔦 Torch: off</button>
+      <button class="soft" id="eyesMic" type="button">🎙️ Voice control: off</button>
       <select id="eyesGap" aria-label="How often to look">
         <option value="3500">Look every 3.5 s</option>
         <option value="5000" selected>Look every 5 s</option>
         <option value="8000">Look every 8 s (saves messages)</option>
       </select>
     </div>
+    <p class="status" id="eyesHeard">Say: start, stop, torch on, torch off, go to the red gate, voice off.</p>
     <p class="status" id="eyesInfo">Each look uses 1 message. It pauses by itself when the picture has not changed, and stops after 40 looks.</p>
     <p class="status">AgricMate is an AI and can miss things, especially holes, steps, water, traffic and low branches. Keep your own eyes on the ground and never use this near a road.</p>
   </section>
@@ -456,9 +458,10 @@ ul.plan{padding-left:20px}
     </div>
     <div class="row">
       <button class="soft" id="rvVoice" type="button" disabled>🎙️ Voice control: off</button>
+      <button class="soft" id="rvTorch" type="button" disabled>🔦 Torch: off</button>
       <button class="soft" id="rvObst" type="button">Simulate obstacle</button>
     </div>
-    <p class="status" id="rvHeard">Voice words: forward, back, left, right, stop.</p>
+    <p class="status" id="rvHeard">Say: go forward, go back, left, right, stop, torch on, torch off, increase speed to 70.</p>
     <details>
       <summary><b>Connection (for the real rover)</b></summary>
       <label class="row" style="gap:6px;margin:10px 0"><input type="checkbox" id="rvPractice" checked> Practice mode (no real rover)</label>
@@ -522,7 +525,7 @@ function closeDrawer() {
 }
 function showTab(id) {
   try { if (id !== "rover" && rover.on) roverDeactivate(); } catch {}
-  try { if (id !== "eyes" && eyes.on) eyesStop("Stopped."); } catch {}
+  try { if (id !== "eyes") { if (eyes.on) eyesStop("Stopped."); eyesVoiceOff(); } } catch {}
   document.querySelectorAll("#drawer .navitem").forEach((x) => x.classList.toggle("active", x.dataset.tab === id));
   document.querySelectorAll("section").forEach((x) => x.classList.toggle("on", x.id === id));
   const draw = { farm: renderFarm, library: renderLibrary, history: renderHistory }[id];
@@ -769,8 +772,36 @@ async function torchFlip(st, btn, say) {
 }
 function torchReset(btn) { btn.dataset.on = ""; btn.textContent = "🔦 Torch: off"; }
 
+
+// Shared voice-command helpers (Live Eyes and Rover)
+const VM = { mute: false, tm: null };
+async function vsay(text) {
+  VM.mute = true; clearTimeout(VM.tm);
+  try { await Promise.race([speak(text), sleep(6000)]); } catch {}
+  VM.tm = setTimeout(() => { VM.mute = false; }, 900);
+}
+// While AgricMate is talking, only a bare "stop" is accepted, so it never obeys its own voice.
+const voiceAllowed = (t) => !VM.mute || /^\W*(stop|halt|freeze|wait)\W*$/.test(t);
+const NUMW = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, "one hundred": 100 };
+function spokenNumber(t) {
+  const d = t.match(/\b(\d{1,3})\s*(%|percent|percentage)?/); if (d) return Number(d[1]);
+  const w = t.match(/\b(one hundred|hundred|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[\s-]+five)?\b/); return w ? NUMW[w[1]] + (/five/.test(w[0]) ? 5 : 0) : null;
+}
+function newRecognizer(onText, onBlocked) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  const r = new SR();
+  r.lang = "en-NG"; r.continuous = true; r.interimResults = false;
+  r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { const t = e.results[i][0].transcript.toLowerCase().trim(); if (voiceAllowed(t)) onText(t); } };
+  r.onerror = (ev) => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") onBlocked(); };
+  return r;
+}
+async function torchApply(st, on) {
+  try { await st.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on }] }); return true; } catch { return false; }
+}
+
 // Live Eyes: camera frames -> AI -> spoken directions (you act as the rover)
-const eyes = { heading: null, goalSeen: null, lost: 0, on: false, stream: null, tm: null, busy: false, voice: true, n: 0, lastSay: "", lastAt: 0, lastThumb: null, last: "", lock: null };
+const eyes = { rec: null, heading: null, goalSeen: null, lost: 0, on: false, stream: null, tm: null, busy: false, voice: true, n: 0, lastSay: "", lastAt: 0, lastThumb: null, last: "", lock: null };
 const ARROWS = { forward: "▲", left: "◀", right: "▶", back: "▼", stop: "■" };
 function eyesSet(msg, cls) { const b = $("#eyesState"); b.textContent = msg; b.className = "eyestate" + (cls ? " " + cls : ""); }
 function eyesHeading(e) {
@@ -894,10 +925,50 @@ async function eyesTick() {
   } finally { eyes.busy = false; }
   next();
 }
+
+// Live Eyes voice control
+function eyesTorchSet(on) {
+  const st = eyes.stream, b = $("#eyesTorch");
+  if (!st) return Promise.resolve("Start Live Eyes first, then I can use the torch.");
+  if (!torchOk(st)) return Promise.resolve("This phone cannot switch the torch from the app.");
+  return torchApply(st, on).then((ok) => { if (!ok) return "The torch would not turn on."; b.dataset.on = on ? "1" : ""; b.textContent = "🔦 Torch: " + (on ? "on" : "off"); return "Torch " + (on ? "on" : "off") + "."; });
+}
+async function eyesCommand(t) {
+  $("#eyesHeard").textContent = "Heard: " + t;
+  let m;
+  if ((m = t.match(/\b(?:go to|take me to|navigate to|walk to|destination(?: is)?|set destination to|find)\s+(.+)/))) {
+    const g = m[1].replace(/^(the|a|an)\s+/, "").replace(/[.!?]+$/, "").slice(0, 80);
+    $("#eyesGoal").value = g; eyes.goalSeen = null; eyes.lost = 0;
+    if (!eyes.on) await eyesStart();
+    return vsay("Destination set to " + g + ".");
+  }
+  if ((m = t.match(/\b(?:every|each)\s+(\d{1,2})\s*seconds?/))) {
+    const n = Number(m[1]), opts = [3500, 5000, 8000], pick = opts.reduce((a, b) => (Math.abs(b - n * 1000) < Math.abs(a - n * 1000) ? b : a));
+    $("#eyesGap").value = String(pick); return vsay("I will look every " + pick / 1000 + " seconds.");
+  }
+  if (/\b(torch|flash ?light|light)\b/.test(t)) {
+    const off = /\b(off|close|out)\b/.test(t), on = /\b(on|open)\b/.test(t);
+    const want = off ? false : on ? true : $("#eyesTorch").dataset.on !== "1";
+    return vsay(await eyesTorchSet(want));
+  }
+  if (/\b(stop|halt|freeze|end|finish|pause)\b/.test(t)) { if (eyes.on) eyesStop("Stopped by voice."); return vsay("Stopping Live Eyes."); }
+  if (/\b(quiet|mute|silent|voice off)\b/.test(t)) { await vsay("Voice off."); eyes.voice = false; $("#eyesVoice").textContent = "🔇 Voice: off"; return; }
+  if (/\b(voice on|unmute|speak)\b/.test(t)) { eyes.voice = true; $("#eyesVoice").textContent = "🔊 Voice: on"; return vsay("Voice on."); }
+  if (/\b(start|begin|look|watch|go)\b/.test(t)) { if (eyes.on) return vsay("I am already looking."); await eyesStart(); return; }
+}
+function eyesVoiceOn() {
+  const r = newRecognizer(eyesCommand, () => { eyesVoiceOff(); eyesSet("The microphone is blocked. Allow it in Chrome settings."); });
+  if (!r) { eyesSet("Voice control needs Chrome's speech recognition."); return; }
+  r.onend = () => { if (eyes.rec === r) { try { r.start(); } catch {} } };
+  eyes.rec = r; try { r.start(); } catch {}
+  $("#eyesMic").textContent = "🎙️ Voice control: ON";
+}
+function eyesVoiceOff() { const r = eyes.rec; eyes.rec = null; try { if (r) r.abort(); } catch {} $("#eyesMic").textContent = "🎙️ Voice control: off"; }
+$("#eyesMic").onclick = () => (eyes.rec ? eyesVoiceOff() : eyesVoiceOn());
 $("#eyesGo").onclick = () => (eyes.on ? eyesStop("Stopped.") : eyesStart());
 $("#eyesTorch").onclick = () => torchFlip(eyes.stream, $("#eyesTorch"), (m) => eyesSet(m));
 $("#eyesVoice").onclick = () => { eyes.voice = !eyes.voice; $("#eyesVoice").textContent = eyes.voice ? "🔊 Voice: on" : "🔇 Voice: off"; if (!eyes.voice) stopSpeech(); };
-document.addEventListener("visibilitychange", () => { if (document.hidden && eyes.on) eyesStop("Paused because you left the app. Tap Start to go on."); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { eyesVoiceOff(); if (eyes.on) eyesStop("Paused because you left the app. Tap Start to go on."); } });
 
 // Chat
 function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -1459,7 +1530,7 @@ function watchInterrupt(spoken) {
 //   GET http://<rover>/stop
 //   GET http://<rover>/status  ->  {"ok":true,"distance_cm":85}
 // The rover must stop by itself if no command arrives for about 600 ms.
-const rover = { on: false, practice: true, ip: "", speed: 60, dir: "stop", timer: null, tm: null, poll: null, cam: null, voice: null, obstacle: false, near: false, sim: { x: 150, y: 165, a: -Math.PI / 2, last: 0 } };
+const rover = { lights: false, on: false, practice: true, ip: "", speed: 60, dir: "stop", timer: null, tm: null, poll: null, cam: null, voice: null, obstacle: false, near: false, sim: { x: 150, y: 165, a: -Math.PI / 2, last: 0 } };
 const RS = store.get("jx_rover", {});
 rover.ip = RS.ip || ""; rover.practice = RS.practice !== false; rover.speed = RS.speed || 60;
 $("#rvIp").value = rover.ip; $("#rvPractice").checked = rover.practice; $("#rvSpeed").value = rover.speed; $("#rvSpeedVal").textContent = rover.speed + "%"; $("#rvCamUrl").value = RS.cam || "";
@@ -1469,7 +1540,7 @@ const rvAlert = (show) => { $("#rvAlert").hidden = !show; };
 const dirButtons = () => document.querySelectorAll(".dp button[data-dir]");
 function setControls() {
   dirButtons().forEach((b) => (b.disabled = !rover.on));
-  $("#rvSpeed").disabled = !rover.on; $("#rvVoice").disabled = !rover.on;
+  $("#rvSpeed").disabled = !rover.on; $("#rvVoice").disabled = !rover.on; $("#rvTorch").disabled = !rover.on;
 }
 function roverSend(dir) {
   if (dir === "forward" && rover.near) dir = "stop";
@@ -1566,7 +1637,7 @@ async function roverActivate() {
 function roverDeactivate() {
   clearTimeout(rover.tm); holdStop(); voiceOff();
   rover.on = false; clearInterval(rover.poll); camStop(); setControls();
-  rover.near = false; rvAlert(false); $("#rvSim").hidden = true;
+  rover.near = false; rvAlert(false); $("#rvSim").hidden = true; rover.lights = false; $("#rvTorch").textContent = "🔦 Torch: off";
   $("#rvActivate").textContent = "Activate Rover"; rvStatus("Off", "");
 }
 $("#rvActivate").onclick = () => (rover.on ? roverDeactivate() : roverActivate());
@@ -1587,27 +1658,46 @@ $("#rvCamUrl").oninput = saveRover;
 $("#rvTest").onclick = async () => { if (!rover.ip) { toast("Type the rover address first."); return; } rvStatus("Testing…"); await pollStatus(); };
 
 // Voice control (short moves, and "stop" always works)
+function roverSpeedSet(n) {
+  n = Math.max(30, Math.min(100, Math.round(n / 5) * 5));
+  rover.speed = n; $("#rvSpeed").value = n; $("#rvSpeedVal").textContent = n + "%"; saveRover(); return n;
+}
+async function roverTorchSet(on) {
+  rover.lights = on; $("#rvTorch").textContent = "🔦 Torch: " + (on ? "on" : "off");
+  if (!rover.practice && rover.ip) fetch("http://" + rover.ip + "/light?on=" + (on ? 1 : 0), { mode: "no-cors", cache: "no-store" }).catch(() => {});
+  if (rover.cam && torchOk(rover.cam)) await torchApply(rover.cam, on);
+}
 function handleVoice(t) {
   $("#rvHeard").textContent = "Heard: " + t.trim();
-  if (/\b(stop|halt|wait|freeze)\b/.test(t)) { clearTimeout(rover.tm); holdStop(); return; }
-  if (/\bleft\b/.test(t)) timedMove("left", 700);
-  else if (/\bright\b/.test(t)) timedMove("right", 700);
-  else if (/\b(back|backward|backwards|reverse)\b/.test(t)) timedMove("back", 1500);
-  else if (/\b(forward|ahead|straight|go|move)\b/.test(t)) timedMove("forward", 1500);
+  if (/\b(stop|halt|wait|freeze)\b/.test(t)) { clearTimeout(rover.tm); holdStop(); vsay("Stopping."); return; }
+  const n = spokenNumber(t);
+  if (/\b(speed|faster|slower|slow down|speed up|percent|percentage)\b/.test(t)) {
+    let v;
+    if (n != null && /\b(speed|percent|percentage|to)\b/.test(t)) v = roverSpeedSet(n);
+    else if (/\b(faster|speed up|increase|higher|more)\b/.test(t)) v = roverSpeedSet(rover.speed + 10);
+    else if (/\b(slower|slow down|decrease|reduce|lower|less)\b/.test(t)) v = roverSpeedSet(rover.speed - 10);
+    if (v != null) { vsay((/\b(decrease|reduce|slower|slow down|lower)\b/.test(t) && n == null ? "Speed decreased to " : "Speed set to ") + v + " percent."); return; }
+  }
+  if (/\b(torch|flash ?light|light|lights)\b/.test(t)) {
+    const off = /\b(off|close|out)\b/.test(t), on = /\b(on|open)\b/.test(t);
+    const want = off ? false : on ? true : !rover.lights;
+    roverTorchSet(want); vsay("Torch " + (want ? "on." : "off.")); return;
+  }
+  if (/\bleft\b/.test(t)) { timedMove("left", 700); vsay("Going left."); }
+  else if (/\bright\b/.test(t)) { timedMove("right", 700); vsay("Going right."); }
+  else if (/\b(back|backward|backwards|reverse)\b/.test(t)) { timedMove("back", 1500); vsay("Going back."); }
+  else if (/\b(forward|ahead|straight|go|move)\b/.test(t)) { timedMove("forward", 1500); vsay("Going forward."); }
 }
 function voiceOn() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { toast("Voice control needs Chrome's speech recognition."); return; }
-  const r = new SR();
-  r.lang = "en-US"; r.continuous = true; r.interimResults = false;
-  r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) handleVoice(e.results[i][0].transcript.toLowerCase()); };
+  const r = newRecognizer(handleVoice, () => { voiceOff(); toast("Microphone is blocked. Allow it in Chrome settings."); });
+  if (!r) { toast("Voice control needs Chrome's speech recognition."); return; }
   r.onend = () => { if (rover.voice === r) { try { r.start(); } catch {} } };
-  r.onerror = (ev) => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { voiceOff(); toast("Microphone is blocked. Allow it in Chrome settings."); } };
   rover.voice = r;
   try { r.start(); } catch {}
   $("#rvVoice").textContent = "🎙️ Voice control: ON";
 }
 function voiceOff() { const r = rover.voice; rover.voice = null; try { if (r) r.abort(); } catch {} $("#rvVoice").textContent = "🎙️ Voice control: off"; }
+$("#rvTorch").onclick = () => { const on = !rover.lights; roverTorchSet(on); };
 $("#rvVoice").onclick = () => (rover.voice ? voiceOff() : voiceOn());
 
 // Safety: stop whenever the screen is left or the app goes to the background
