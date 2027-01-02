@@ -16,6 +16,8 @@ button.no{background:#eaf3ec;color:#14301f}
 <div id="app" hidden>
   <p class="m" id="info"></p>
   <div id="list"></div>
+  <h2 style="font-size:1.05rem;margin:18px 0 4px">Market posts</h2>
+  <div id="mposts"></div>
   <h2 style="font-size:1.05rem;margin:18px 0 4px">Password help</h2>
   <div id="resets"></div>
   <div class="card"><b>Reset a password by email</b><input id="rem" type="email" placeholder="their@email.com"><button id="rgo" style="width:100%">Make temporary password</button></div>
@@ -37,6 +39,16 @@ async function load(){
       c.append(el("b","",it.email),el("div","m","Note: "+it.note),el("div","m","Sent "+new Date(it.ts).toLocaleString("en-NG")));
       const r=el("div","row"),ok=el("button","","Approve"),no=el("button","no","Reject");
       ok.onclick=()=>act("approve",it.id,ok);no.onclick=()=>act("reject",it.id,no);r.append(ok,no);c.append(r);L.append(c)}
+    try{const m=await api("mlist");const M=$("#mposts");M.replaceChildren();
+      if(!m.posts.length)M.append(el("p","m","No market posts."));
+      for(const p of m.posts){const c=el("div","card");
+        c.append(el("b","",(p.kind==="land"?"LAND ":"")+({buy:"WANTED: ",rent:"FOR RENT: ",rentwant:"WANTS TO RENT: "}[p.type]||"")+p.title+(p.price!=null?" - ₦"+Number(p.price).toLocaleString()+(p.unit?"/"+p.unit:""):"")),el("div","m",p.email+" | "+p.phone+" | "+p.place),el("div","m",(p.desc||"")+""),el("div","m",(p.reports?"⚠️ Reported "+p.reports+" time(s). ":"")+(p.hidden?"HIDDEN from the market. ":"")+new Date(p.ts).toLocaleString("en-NG")));
+        const r=el("div","row"),rm=el("button","no","Remove"),ban=el("button","no","Remove and block poster"),keep=el("button","","Keep");
+        rm.onclick=async()=>{try{await api("mremove",{id:p.id});await load()}catch(e){$("#err").textContent=e.message}};
+        ban.onclick=async()=>{if(confirm("Block "+p.email+" from posting?")){try{await api("mremove",{id:p.id,ban:true});await load()}catch(e){$("#err").textContent=e.message}}};
+        keep.onclick=async()=>{try{await api("mkeep",{id:p.id});await load()}catch(e){$("#err").textContent=e.message}};
+        r.append(rm,ban);if(p.reports||p.hidden)r.append(keep);c.append(r);M.append(c)}
+    }catch(e){$("#err").textContent=e.message}
     const R=$("#resets");R.replaceChildren();
     const rs=d.resets||[];
     if(!rs.length)R.append(el("p","m","No one is waiting for a password."));

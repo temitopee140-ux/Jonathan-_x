@@ -136,6 +136,25 @@ input[type=number],input[type=time]{font:inherit;padding:10px;border:1px solid v
 .note{background:#fdf6e6;border:1px solid #efd9a0;border-radius:14px;padding:10px 14px;font-size:.92rem}
 .pill{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--mist);font-size:.85rem;font-weight:600}
 ul.plan{padding-left:20px}
+.mkbar{display:flex;gap:6px;margin:8px 0 10px}
+.mkbar button{flex:1}
+.mkbar button.on{background:var(--deep,#123d2b);color:#fff}
+.mkcard{display:flex;gap:10px;background:var(--mist,#eef5f0);border-radius:14px;padding:10px;margin-bottom:10px}
+.mkcard img{width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none;background:#dfe9e2}
+.mkbody{min-width:0;flex:1}
+.mkbody b{display:block;overflow-wrap:anywhere}
+.mkbody .m{font-size:.85rem;opacity:.75;margin-top:2px}
+.mkbody p{margin:6px 0;font-size:.92rem;overflow-wrap:anywhere}
+.mkbadge{display:inline-block;font-size:.72rem;font-weight:700;border-radius:8px;padding:2px 7px;margin-bottom:3px;background:#d7efe0;color:#14502f}
+.mkbadge.buy{background:#fde9c8;color:#7a4a05}
+.mkact{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.mkact a,.mkact button{font-size:.85rem;padding:6px 10px;text-decoration:none;color:var(--deep,#123d2b);background:#fff;border:1px solid #cfe0d5;border-radius:10px;font-weight:600}
+.mkprice{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--mist,#eef5f0);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.mkprice .big{font-weight:700;font-size:1.05rem;white-space:nowrap}
+.mkprice .m{font-size:.8rem;opacity:.72}
+.mkform{display:grid;gap:8px;background:var(--mist,#eef5f0);border-radius:14px;padding:12px;margin-bottom:12px}
+.mkform input,.mkform select,.mkform textarea{width:100%}
+.mkwarn{font-size:.85rem;background:#fff6e0;border:1px solid #ecd58f;border-radius:10px;padding:8px 10px;margin:8px 0}
 #tour{position:fixed;inset:0;z-index:55;background:radial-gradient(circle at 50% 22%,#2a6e4a,#0e2b1f);color:#fff;display:flex;flex-direction:column}
 #tourSlides{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #tourSlides::-webkit-scrollbar{display:none}
@@ -233,9 +252,10 @@ ul.plan{padding-left:20px}
     <div class="tslide"><div class="ti">👁️</div><h3>Live Eyes</h3><p>Hold up your phone and walk. AgricMate watches through the camera, warns you about things in the way and tells you where to go.</p></div>
     <div class="tslide"><div class="ti">🤖</div><h3>Rover</h3><p>Drive your AgricMate rover from your phone. Hold an arrow to move, or use your voice.</p></div>
     <div class="tslide"><div class="ti">🌾</div><h3>My Farm</h3><p>Keep your plots and crops, add notes, and set irrigation reminders so you never forget to water.</p></div>
+    <div class="tslide"><div class="ti">🛒</div><h3>Market</h3><p>See crop prices reported by other farmers, post produce or farm land for sale, rent or wanted, and ask AgricMate when to sell.</p></div>
     <div class="tslide"><div class="ti">📚</div><h3>Library and free daily messages</h3><p>Save the best answers to your Library. You get 25 free messages every day, and you can upgrade for more.</p></div>
   </div>
-  <div id="tourBar"><button class="soft" id="tourBack" type="button" style="color:#fff;background:rgba(255,255,255,.15)">Back</button><div id="tourDots"><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="act" id="tourNext" type="button" style="background:#fff;color:var(--deep)">Next</button></div>
+  <div id="tourBar"><button class="soft" id="tourBack" type="button" style="color:#fff;background:rgba(255,255,255,.15)">Back</button><div id="tourDots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="act" id="tourNext" type="button" style="background:#fff;color:var(--deep)">Next</button></div>
 </div>
 <div id="splash" role="dialog" aria-label="Welcome">
   <button class="soft" id="skip" type="button">Skip</button>
@@ -244,7 +264,7 @@ ul.plan{padding-left:20px}
   <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
   <input type="text" id="nameIn" placeholder="Your name (so I can greet you)" autocomplete="given-name" style="width:min(80vw,320px);text-align:center;background:rgba(255,255,255,.95)">
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet AgricMate</button>
-  <small style="opacity:.6">version 27</small>
+  <small style="opacity:.6">version 29</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -274,6 +294,7 @@ ul.plan{padding-left:20px}
     <button class="navitem active" data-tab="assistant" type="button"><span>💬</span>AI Assistant</button>
     <button class="navitem" data-tab="doctor" type="button"><span>🌿</span>Plant Doctor</button>
     <button class="navitem" data-tab="farm" type="button"><span>🌾</span>My Farm</button>
+    <button class="navitem" data-tab="market" type="button"><span>🛒</span>Market</button>
     <button class="navitem" data-tab="library" type="button"><span>📚</span>Library</button>
     <button class="navitem" data-tab="eyes" type="button"><span>👁️</span>Live Eyes</button>
     <button class="navitem" data-tab="rover" type="button"><span>🤖</span>Rover</button>
@@ -343,6 +364,53 @@ ul.plan{padding-left:20px}
     <div id="flist"></div>
   </section>
 
+  <section id="market">
+    <h2>Market</h2>
+    <div class="mkbar"><button class="soft on" data-mk="prices" type="button">Prices</button><button class="soft" data-mk="trade" type="button">Buy/Sell</button><button class="soft" data-mk="advice" type="button">Ask AI</button></div>
+    <div id="mkGate" hidden class="mkwarn">Sign in to see the market. <button class="act" id="mkSignIn" type="button" style="margin-left:6px">Sign in</button></div>
+    <p class="status" id="mkMsg" aria-live="polite"></p>
+
+    <div id="mkPrices">
+      <p class="sub" style="margin-bottom:8px">Prices reported by farmers and traders in the last 14 days. They are not official and change by town and quality.</p>
+      <div id="mkPriceList"></div>
+      <details class="mkform" id="mkRepBox"><summary style="font-weight:700;cursor:pointer">+ Report a price you saw today</summary>
+        <select id="rpCrop" aria-label="Crop"></select>
+        <div class="row"><input id="rpPrice" type="number" inputmode="numeric" min="1" placeholder="Price in ₦" style="flex:1"><select id="rpUnit" aria-label="Unit" style="flex:1"></select></div>
+        <input id="rpPlace" type="text" maxlength="40" placeholder="Town or market, e.g. Lafenwa, Abeokuta">
+        <button class="act" id="rpSend" type="button">Send price</button>
+      </details>
+    </div>
+
+    <div id="mkTrade" hidden>
+      <div class="mkwarn">Stay safe: never send money before you see the goods. Meet in a public place. Do not share bank codes or card details.</div>
+      <div class="row" style="margin-bottom:8px"><select id="tdKind" aria-label="Category" style="flex:1"><option value="all">Everything</option><option value="produce">🌾 Produce</option><option value="land">🏞️ Land</option></select><select id="tdFilter" aria-label="Show" style="flex:1"><option value="all">All posts</option><option value="sell">For sale</option><option value="buy">Want to buy</option><option value="rent">For rent</option><option value="rentwant">Want to rent</option></select></div>
+      <input id="tdSearch" type="text" placeholder="Search…" style="width:100%;margin-bottom:8px">
+      <div class="mkwarn" id="tdLandWarn" hidden>Buying or renting land? Visit it yourself. Ask for the survey plan and title papers. Check with the state Lands office or a lawyer. Pay by bank transfer and keep the receipt. Put the agreement in writing.</div>
+      <button class="act" id="tdNew" type="button" style="width:100%;margin-bottom:10px">+ Post something</button>
+      <div class="mkform" id="tdForm" hidden>
+        <select id="pfKind" aria-label="What"><option value="produce">🌾 Produce or farm goods</option><option value="land">🏞️ Farm land</option></select>
+        <select id="pfType" aria-label="Type"></select>
+        <input id="pfTitle" type="text" maxlength="60" placeholder="What? e.g. Fresh tomatoes">
+        <div class="row"><input id="pfPrice" type="number" inputmode="numeric" min="0" placeholder="Price ₦" style="flex:1"><select id="pfUnit" aria-label="Per" style="flex:1"></select></div>
+        <input id="pfQty" type="text" maxlength="30" placeholder="How much? e.g. 10 baskets">
+        <input id="pfPlace" type="text" maxlength="40" placeholder="Your town or area">
+        <input id="pfPhone" type="tel" maxlength="20" placeholder="Phone number, e.g. 08012345678">
+        <textarea id="pfDesc" rows="3" maxlength="300" placeholder="Details (optional)"></textarea>
+        <label class="soft" style="text-align:center;padding:9px;border-radius:10px;cursor:pointer">📷 Add a photo (optional)<input id="pfPhoto" type="file" accept="image/*" hidden></label>
+        <img id="pfPrev" alt="" hidden style="max-height:140px;border-radius:10px;justify-self:start">
+        <div class="row"><button class="act" id="pfSend" type="button" style="flex:1">Post</button><button class="soft" id="pfCancel" type="button">Cancel</button></div>
+        <p class="status" style="margin:0">Your phone number is shown to signed-in AgricMate users. Posts last 30 days.</p>
+      </div>
+      <div id="tdList"></div>
+    </div>
+
+    <div id="mkAdvice" hidden>
+      <p class="sub" style="margin-bottom:8px">Ask AgricMate when and how to sell. It has no live prices, so it uses the Price board and general farming knowledge. Each question uses 1 message.</p>
+      <div id="mkChips" class="mkact" style="margin-bottom:10px"></div>
+      <div class="row"><input id="mkQ" type="text" placeholder="e.g. What price should I ask for my yam?" style="flex:1"><button class="act" id="mkAsk" type="button">Ask</button></div>
+    </div>
+  </section>
+
   <section id="library">
     <h2>Library</h2>
     <p class="sub">Your saved answers. Tap 💾 Save under any reply to keep it here.</p>
@@ -400,7 +468,7 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">AgricMate · version 27</p>
+    <p class="status">AgricMate · version 29</p>
   </section>
 
   <section id="eyes">
@@ -526,6 +594,7 @@ function closeDrawer() {
 function showTab(id) {
   try { if (id !== "rover" && rover.on) roverDeactivate(); } catch {}
   try { if (id !== "eyes") { if (eyes.on) eyesStop("Stopped."); eyesVoiceOff(); } } catch {}
+  try { if (id === "market") mktOpen(); } catch {}
   document.querySelectorAll("#drawer .navitem").forEach((x) => x.classList.toggle("active", x.dataset.tab === id));
   document.querySelectorAll("section").forEach((x) => x.classList.toggle("on", x.id === id));
   const draw = { farm: renderFarm, library: renderLibrary, history: renderHistory }[id];
@@ -984,6 +1053,153 @@ $("#eyesGo").onclick = () => (eyes.on ? eyesStop("Stopped.") : eyesStart());
 $("#eyesTorch").onclick = () => torchFlip(eyes.stream, $("#eyesTorch"), (m) => eyesSet(m));
 $("#eyesVoice").onclick = () => { eyes.voice = !eyes.voice; $("#eyesVoice").textContent = eyes.voice ? "🔊 Voice: on" : "🔇 Voice: off"; if (!eyes.voice) stopSpeech(); };
 document.addEventListener("visibilitychange", () => { if (document.hidden) { eyesVoiceOff(); if (eyes.on) eyesStop("Paused because you left the app. Tap Start to go on."); } });
+
+
+// Market: price board, buy and sell posts, ask the AI
+const mktS = { tab: "prices", crops: [], units: [], landUnits: [], prices: [], posts: [], loaded: false, busy: false, photo: "" };
+const mktFmt = (n) => "₦" + Number(n).toLocaleString("en-NG");
+const mktUnit = (u) => u || "";
+const MKT_TYPES = { produce: [["sell", "I am selling"], ["buy", "I want to buy"]], land: [["sell", "I am selling land"], ["rent", "I am renting out land"], ["buy", "I want to buy land"], ["rentwant", "I want to rent land"]] };
+const MKT_LABEL = { sell: "For sale", buy: "Wanted", rent: "For rent", rentwant: "Wants to rent" };
+const LAND_UNIT_TXT = { total: "whole land", year: "per year", month: "per month", hectare: "per hectare", acre: "per acre", plot: "per plot" };
+function mktFormKind() {
+  const k = $("#pfKind").value, t = $("#pfType"), u = $("#pfUnit"), keep = t.value;
+  t.replaceChildren(); MKT_TYPES[k].forEach(([v, x]) => { const o = document.createElement("option"); o.value = v; o.textContent = x; t.append(o); });
+  if (MKT_TYPES[k].some((x) => x[0] === keep)) t.value = keep;
+  u.replaceChildren(); const o0 = document.createElement("option"); o0.value = ""; o0.textContent = k === "land" ? "price is…" : "per…"; u.append(o0);
+  (k === "land" ? (mktS.landUnits || []) : (mktS.units || [])).forEach((x) => { const o = document.createElement("option"); o.value = x; o.textContent = k === "land" ? LAND_UNIT_TXT[x] : "per " + x; u.append(o); });
+  $("#pfTitle").placeholder = k === "land" ? "What? e.g. 5 plots of farmland" : "What? e.g. Fresh tomatoes";
+  $("#pfQty").placeholder = k === "land" ? "Size, e.g. 2 hectares" : "How much? e.g. 10 baskets";
+  $("#pfPlace").placeholder = k === "land" ? "Town, LGA and state" : "Your town or area";
+  $("#tdLandWarn").hidden = !(k === "land" && !$("#tdForm").hidden) && $("#tdKind").value !== "land";
+}
+function mktAgo(ts) { const m = Math.max(1, Math.round((Date.now() - ts) / 60000)); if (m < 60) return m + " min ago"; const h = Math.round(m / 60); if (h < 24) return h + " hour" + (h > 1 ? "s" : "") + " ago"; const d = Math.round(h / 24); return d + " day" + (d > 1 ? "s" : "") + " ago"; }
+async function mkt(action, extra) {
+  if (!auth) { const e = new Error("Please sign in to use the market."); e.code = "auth"; throw e; }
+  let r;
+  try { r = await fetch("/api/market", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + auth.token }, body: JSON.stringify(Object.assign({ action }, extra || {})) }); }
+  catch { throw new Error("No internet connection."); }
+  let d; try { d = JSON.parse(await r.text()); } catch { throw new Error("The market is not set up yet. Upload api/market.js."); }
+  if (r.status === 401) { saveAuth(null); paintAccount(); const e = new Error(d.error || "Please sign in."); e.code = "auth"; throw e; }
+  if (!r.ok) throw new Error(d.error || "Something went wrong.");
+  return d;
+}
+function mktMsg(t, bad) { const m = $("#mkMsg"); m.textContent = t || ""; m.style.color = bad ? "#b3261e" : ""; }
+function mktTab(name) {
+  mktS.tab = name;
+  document.querySelectorAll(".mkbar button").forEach((b) => b.classList.toggle("on", b.dataset.mk === name));
+  $("#mkPrices").hidden = name !== "prices"; $("#mkTrade").hidden = name !== "trade"; $("#mkAdvice").hidden = name !== "advice";
+  mktMsg("");
+  if (name !== "advice") mktLoad();
+}
+async function mktOpen() {
+  $("#mkGate").hidden = !!auth;
+  if (!mktS.loaded) mktPaintChips();
+  if (auth) mktTab(mktS.tab); else { $("#mkPriceList").replaceChildren(); $("#tdList").replaceChildren(); }
+}
+async function mktLoad() {
+  $("#mkGate").hidden = !!auth;
+  if (!auth || mktS.busy) return;
+  mktS.busy = true; mktMsg("Loading…");
+  try {
+    if (mktS.tab === "prices") { const d = await mkt("prices"); mktS.crops = d.crops; mktS.units = d.units; mktS.landUnits = d.landUnits; mktS.prices = d.prices; mktS.loaded = true; mktPaintForms(); mktPaintPrices(); }
+    else if (mktS.tab === "trade") { if (!mktS.units.length) { const d = await mkt("prices"); mktS.crops = d.crops; mktS.units = d.units; mktS.landUnits = d.landUnits; mktS.prices = d.prices; mktPaintForms(); } const d = await mkt("list"); mktS.posts = d.posts; mktPaintPosts(); }
+    mktMsg("");
+  } catch (e) { mktMsg(e.message, true); if (e.code === "auth") $("#mkGate").hidden = false; }
+  mktS.busy = false;
+}
+function mktPaintForms() {
+  const opt = (v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; return o; };
+  const c = $("#rpCrop"); if (!c.options.length) mktS.crops.forEach((x) => c.append(opt(x.id, x.name)));
+  const ru = $("#rpUnit"); if (!ru.options.length) mktS.units.forEach((x) => ru.append(opt(x, "per " + x)));
+  mktFormKind();
+}
+function mktPaintPrices() {
+  const box = $("#mkPriceList"); box.replaceChildren();
+  const rows = mktS.prices.slice().sort((a, b) => (b.n > 0) - (a.n > 0));
+  rows.forEach((p) => {
+    const d = document.createElement("div"); d.className = "mkprice";
+    if (p.n) d.innerHTML = '<div><b>' + esc(p.name) + '</b><div class="m">' + p.n + ' report' + (p.n > 1 ? "s" : "") + ' · ' + esc(p.place) + ' · ' + mktAgo(p.ts) + '</div><div class="m">Range ' + mktFmt(p.min) + ' to ' + mktFmt(p.max) + '</div></div><div class="big">' + mktFmt(p.median) + '<span class="m"> / ' + esc(mktUnit(p.unit)) + '</span></div>';
+    else d.innerHTML = '<div><b>' + esc(p.name) + '</b><div class="m">No reports yet. Be the first!</div></div>';
+    box.append(d);
+  });
+}
+function mktPaintPosts() {
+  const box = $("#tdList"); box.replaceChildren();
+  const f = $("#tdFilter").value, kd = $("#tdKind").value, q = $("#tdSearch").value.trim().toLowerCase();
+  $("#tdLandWarn").hidden = !(kd === "land" || (!$("#tdForm").hidden && $("#pfKind").value === "land"));
+  const rows = mktS.posts.filter((p) => (f === "all" || p.type === f) && (kd === "all" || (p.kind || "produce") === kd) && (!q || (p.title + " " + p.place + " " + p.desc).toLowerCase().includes(q)));
+  if (!rows.length) { const e = document.createElement("p"); e.className = "status"; e.textContent = mktS.posts.length ? "Nothing matches your search." : "No posts yet. Tap “+ Post something” to add the first one."; box.append(e); return; }
+  rows.forEach((p) => {
+    const d = document.createElement("div"); d.className = "mkcard";
+    const land = p.kind === "land";
+    const price = p.price != null ? mktFmt(p.price) + (p.unit ? (land ? " " + esc(LAND_UNIT_TXT[p.unit] || p.unit) : " / " + esc(mktUnit(p.unit))) : "") : "Price: ask";
+    const wa = "https://wa.me/" + encodeURIComponent(p.phone) + "?text=" + encodeURIComponent("Hello, I saw your post on AgricMate: " + p.title);
+    d.innerHTML = (p.photo ? '<img loading="lazy" alt="" src="/api/market?photo=' + esc(p.id) + '">' : "") +
+      '<div class="mkbody"><span class="mkbadge ' + (p.type === "buy" || p.type === "rentwant" ? "buy" : "") + '">' + (land ? "🏞️ " : "🌾 ") + (MKT_LABEL[p.type] || "For sale") + '</span><b>' + esc(p.title) + '</b><div>' + price + (p.qty ? " · " + esc(p.qty) : "") + '</div><div class="m">📍 ' + esc(p.place) + " · " + mktAgo(p.ts) + '</div>' + (p.desc ? "<p>" + esc(p.desc) + "</p>" : "") +
+      '<div class="mkact"><a class="soft" href="tel:+' + esc(p.phone) + '">📞 Call</a><a class="soft" href="' + wa + '" target="_blank" rel="noopener">💬 WhatsApp</a>' + (p.mine ? '<button class="soft" data-del="' + esc(p.id) + '" type="button">🗑️ Delete</button>' : '<button class="soft" data-flag="' + esc(p.id) + '" type="button">🚩 Report</button>') + '</div></div>';
+    box.append(d);
+  });
+}
+function mktPaintChips() {
+  const box = $("#mkChips"); if (box.childElementCount) return;
+  ["What price should I ask for my maize?", "When is the best time to sell tomatoes?", "How can I get better prices for yam?", "How do I sell my produce safely?", "How do I check land before I buy it?", "What should a farm land rent agreement include?"].forEach((q) => {
+    const b = document.createElement("button"); b.className = "soft"; b.type = "button"; b.textContent = q; b.onclick = () => mktAsk(q); box.append(b);
+  });
+}
+function mktAsk(q) {
+  q = (q || "").trim(); if (!q) return;
+  const lines = mktS.prices.filter((p) => p.n).map((p) => p.name + " " + mktFmt(p.median) + "/" + mktUnit(p.unit) + " (" + p.n + " reports, " + p.place + ")");
+  const text = q + (lines.length ? "\n\nPrice board (reported by AgricMate users, not official): " + lines.join("; ") + "." : "");
+  showTab("assistant"); $("#q").value = text; $("#mkQ").value = ""; $("#chatForm").requestSubmit();
+}
+document.querySelectorAll(".mkbar button").forEach((b) => (b.onclick = () => mktTab(b.dataset.mk)));
+$("#mkSignIn").onclick = () => openAcct("signin");
+$("#mkAsk").onclick = () => mktAsk($("#mkQ").value);
+$("#mkQ").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); mktAsk($("#mkQ").value); } });
+$("#tdFilter").onchange = $("#tdKind").onchange = $("#tdSearch").oninput = mktPaintPosts;
+$("#pfKind").onchange = () => { mktFormKind(); mktPaintPosts(); };
+$("#rpSend").onclick = async () => {
+  const b = $("#rpSend"); b.disabled = true;
+  try { const d = await mkt("report", { crop: $("#rpCrop").value, price: $("#rpPrice").value, unit: $("#rpUnit").value, place: $("#rpPlace").value }); mktS.prices = d.prices; mktPaintPrices(); $("#rpPrice").value = ""; $("#mkRepBox").open = false; mktMsg("Thank you! Your price was added. ✔"); }
+  catch (e) { mktMsg(e.message, true); }
+  b.disabled = false;
+};
+$("#tdNew").onclick = () => { $("#tdForm").hidden = !$("#tdForm").hidden; mktPaintPosts(); };
+$("#pfCancel").onclick = () => { $("#tdForm").hidden = true; mktPaintPosts(); };
+async function mktShrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("Could not read that photo.")); i.src = url; });
+    for (const [max, q] of [[480, 0.6], [400, 0.5], [320, 0.45]]) {
+      const sc = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const out = c.toDataURL("image/jpeg", q); if (out.length < 120000) return out;
+    }
+    throw new Error("That photo is too big. Try another.");
+  } finally { URL.revokeObjectURL(url); }
+}
+$("#pfPhoto").onchange = async () => {
+  const f = $("#pfPhoto").files[0]; mktS.photo = ""; $("#pfPrev").hidden = true; if (!f) return;
+  try { mktS.photo = await mktShrink(f); $("#pfPrev").src = mktS.photo; $("#pfPrev").hidden = false; } catch (e) { mktMsg(e.message, true); }
+};
+$("#pfSend").onclick = async () => {
+  const b = $("#pfSend"); b.disabled = true; mktMsg("Posting…");
+  try {
+    await mkt("post", { kind: $("#pfKind").value, type: $("#pfType").value, title: $("#pfTitle").value, price: $("#pfPrice").value, unit: $("#pfUnit").value, qty: $("#pfQty").value, place: $("#pfPlace").value, phone: $("#pfPhone").value, desc: $("#pfDesc").value, photo: mktS.photo });
+    ["#pfTitle", "#pfPrice", "#pfQty", "#pfDesc"].forEach((x) => ($(x).value = "")); $("#pfPhoto").value = ""; mktS.photo = ""; $("#pfPrev").hidden = true; $("#tdForm").hidden = true;
+    const d = await mkt("list"); mktS.posts = d.posts; mktPaintPosts(); mktMsg("Posted ✔ It stays for 30 days.");
+  } catch (e) { mktMsg(e.message, true); }
+  b.disabled = false;
+};
+$("#tdList").addEventListener("click", async (e) => {
+  const del = e.target.closest("[data-del]"), fl = e.target.closest("[data-flag]");
+  try {
+    if (del && confirm("Delete this post?")) { await mkt("remove", { id: del.dataset.del }); mktS.posts = mktS.posts.filter((p) => p.id !== del.dataset.del); mktPaintPosts(); mktMsg("Deleted."); }
+    if (fl && confirm("Report this post as a scam or not allowed?")) { await mkt("flag", { id: fl.dataset.flag }); fl.disabled = true; fl.textContent = "Reported"; mktMsg("Thank you. We will look at it."); }
+  } catch (err) { mktMsg(err.message, true); }
+});
 
 // Chat
 function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
