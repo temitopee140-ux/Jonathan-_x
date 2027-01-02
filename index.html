@@ -244,7 +244,7 @@ ul.plan{padding-left:20px}
   <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
   <input type="text" id="nameIn" placeholder="Your name (so I can greet you)" autocomplete="given-name" style="width:min(80vw,320px);text-align:center;background:rgba(255,255,255,.95)">
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet AgricMate</button>
-  <small style="opacity:.6">version 23</small>
+  <small style="opacity:.6">version 24</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -254,6 +254,7 @@ ul.plan{padding-left:20px}
   <div class="flash" id="flash"></div>
   <div class="bar2">
     <button class="act" id="snap" type="button">Capture now</button>
+    <button class="soft" id="scanTorch" type="button">🔦 Torch: off</button>
     <button class="soft" id="closeCam" type="button">Cancel</button>
   </div>
 </div>
@@ -399,7 +400,7 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">AgricMate · version 23</p>
+    <p class="status">AgricMate · version 24</p>
   </section>
 
   <section id="eyes">
@@ -418,6 +419,7 @@ ul.plan{padding-left:20px}
     <div id="eyesState" class="eyestate" aria-live="polite">Tap Start. Allow the camera when your phone asks.</div>
     <div class="row">
       <button class="soft" id="eyesVoice" type="button">🔊 Voice: on</button>
+      <button class="soft" id="eyesTorch" type="button">🔦 Torch: off</button>
       <select id="eyesGap" aria-label="How often to look">
         <option value="3500">Look every 3.5 s</option>
         <option value="5000" selected>Look every 5 s</option>
@@ -755,6 +757,18 @@ async function call(payload) {
 }
 
 
+
+// Phone torch (flashlight) for a camera stream. Works in Chrome on most Android phones.
+const torchOk = (st) => { try { const t = st && st.getVideoTracks()[0]; const c = t && t.getCapabilities && t.getCapabilities(); return !!(c && c.torch); } catch { return false; } };
+async function torchFlip(st, btn, say) {
+  if (!st) { say("Start the camera first."); return; }
+  if (!torchOk(st)) { say("This phone or browser cannot switch the torch from the app. Use Chrome on Android."); return; }
+  const on = btn.dataset.on !== "1";
+  try { await st.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on }] }); btn.dataset.on = on ? "1" : ""; btn.textContent = "🔦 Torch: " + (on ? "on" : "off"); }
+  catch { say("The torch would not turn on."); }
+}
+function torchReset(btn) { btn.dataset.on = ""; btn.textContent = "🔦 Torch: off"; }
+
 // Live Eyes: camera frames -> AI -> spoken directions (you act as the rover)
 const eyes = { on: false, stream: null, tm: null, busy: false, voice: true, n: 0, lastSay: "", lastAt: 0, lastThumb: null, last: "", lock: null };
 const ARROWS = { forward: "▲", left: "◀", right: "▶", back: "▼", stop: "■" };
@@ -771,6 +785,7 @@ async function eyesStart() {
   $("#eyesNote").hidden = true;
   eyes.on = true; eyes.n = 0; eyes.lastThumb = null; eyes.last = ""; eyes.lastSay = "";
   try { if (navigator.wakeLock) eyes.lock = await navigator.wakeLock.request("screen"); } catch {}
+  torchReset($("#eyesTorch"));
   $("#eyesGo").textContent = "Stop Live Eyes"; $("#eyesPill").textContent = "Looking";
   eyesSet("Starting… keep the phone up, camera facing forward.");
   eyesSay("Live eyes on. Hold the phone steady and walk slowly.", true);
@@ -785,6 +800,7 @@ function eyesStop(msg) {
   eyes.lock = null;
   const v = $("#eyesVideo"); if (v) v.srcObject = null;
   $("#eyesNote").hidden = false; $("#eyesArrow").hidden = true;
+  torchReset($("#eyesTorch"));
   $("#eyesGo").textContent = "Start Live Eyes"; $("#eyesPill").textContent = "Off";
   if (was) { stopSpeech(); eyesSet(msg || "Stopped."); }
 }
@@ -811,7 +827,7 @@ async function eyesTick() {
   if (eyes.busy || !v.videoWidth) return next();
   const th = eyesThumb(v), mean = th.reduce((a, b) => a + b, 0) / th.length;
   if (mean < 22) {
-    eyesSet("It is too dark to see. Move to light.", "near"); $("#eyesArrow").textContent = ARROWS.stop; $("#eyesArrow").hidden = false;
+    eyesSet("It is too dark to see. Tap 🔦 Torch or move to light.", "near"); $("#eyesArrow").textContent = ARROWS.stop; $("#eyesArrow").hidden = false;
     eyesSay("It is too dark. Stop.");
     return next();
   }
@@ -843,6 +859,7 @@ async function eyesTick() {
   next();
 }
 $("#eyesGo").onclick = () => (eyes.on ? eyesStop("Stopped.") : eyesStart());
+$("#eyesTorch").onclick = () => torchFlip(eyes.stream, $("#eyesTorch"), (m) => eyesSet(m));
 $("#eyesVoice").onclick = () => { eyes.voice = !eyes.voice; $("#eyesVoice").textContent = eyes.voice ? "🔊 Voice: on" : "🔇 Voice: off"; if (!eyes.voice) stopSpeech(); };
 document.addEventListener("visibilitychange", () => { if (document.hidden && eyes.on) eyesStop("Paused because you left the app. Tap Start to go on."); });
 
@@ -1712,6 +1729,7 @@ function closeScanner() {
   scanning = false;
   if (stream) stream.getTracks().forEach((t) => t.stop());
   stream = null;
+  torchReset($("#scanTorch"));
   stopSpeech();
   $("#scan").classList.remove("on");
   $("#count").textContent = ""; $("#scanMsg").textContent = "";
@@ -1784,6 +1802,7 @@ $("#camBtn").onclick = async () => {
 };
 $("#snap").onclick = () => { if (scanning) grab(); };
 $("#closeCam").onclick = closeScanner;
+$("#scanTorch").onclick = () => torchFlip(stream, $("#scanTorch"), (m) => { $("#scanMsg").textContent = m; });
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // Carry the scan into the chat so the person can keep asking about it
