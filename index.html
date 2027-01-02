@@ -155,6 +155,17 @@ ul.plan{padding-left:20px}
 .mkform{display:grid;gap:8px;background:var(--mist,#eef5f0);border-radius:14px;padding:12px;margin-bottom:12px}
 .mkform input,.mkform select,.mkform textarea{width:100%}
 .mkwarn{font-size:.85rem;background:#fff6e0;border:1px solid #ecd58f;border-radius:10px;padding:8px 10px;margin:8px 0}
+.mnsum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
+.mnsum div{background:var(--mist,#eef5f0);border-radius:12px;padding:10px 8px;text-align:center}
+.mnsum b{display:block;font-size:1.02rem;margin-top:2px;overflow-wrap:anywhere}
+.mnsum small{opacity:.7;font-size:.78rem}
+.mnpos{color:#14702f}.mnneg{color:#b3261e}
+.mnrow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--mist,#eef5f0);border-radius:12px;padding:9px 12px;margin-bottom:7px}
+.mnrow .m{font-size:.8rem;opacity:.72;overflow-wrap:anywhere}
+.mnrow .amt{font-weight:700;white-space:nowrap}
+.mnseg{display:flex;gap:6px}
+.mnseg button{flex:1}
+.mnseg button.on{background:var(--deep,#123d2b);color:#fff}
 #tour{position:fixed;inset:0;z-index:55;background:radial-gradient(circle at 50% 22%,#2a6e4a,#0e2b1f);color:#fff;display:flex;flex-direction:column}
 #tourSlides{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #tourSlides::-webkit-scrollbar{display:none}
@@ -250,8 +261,8 @@ ul.plan{padding-left:20px}
     <div class="tslide"><div class="ti">💬</div><h3>Ask anything about farming</h3><p>Type or speak in English, Yorùbá, Pidgin and more. Jonah or Sarah answers in a voice you choose. You can also send photos and short videos.</p></div>
     <div class="tslide"><div class="ti">🌿</div><h3>Plant Doctor</h3><p>Point your camera at a leaf. AgricMate checks it for disease and pests, and tells you what to do. Then tap Chat about this to ask more.</p></div>
     <div class="tslide"><div class="ti">👁️</div><h3>Live Eyes</h3><p>Hold up your phone and walk. AgricMate watches through the camera, warns you about things in the way and tells you where to go.</p></div>
-    <div class="tslide"><div class="ti">🤖</div><h3>Rover</h3><p>Drive your AgricMate rover from your phone. Hold an arrow to move, or use your voice.</p></div>
-    <div class="tslide"><div class="ti">🌾</div><h3>My Farm</h3><p>Keep your plots and crops, add notes, and set irrigation reminders so you never forget to water.</p></div>
+    <div class="tslide"><div class="ti">🤖</div><h3>Rover</h3><p>Drive your AgricMate rover from your phone. Hold an arrow, say a command, or let Live Eyes steer it for you.</p></div>
+    <div class="tslide"><div class="ti">🌾</div><h3>My Farm</h3><p>Keep your plots and crops, add notes, set irrigation reminders, and record money in and out in Farm Money to see your profit.</p></div>
     <div class="tslide"><div class="ti">🛒</div><h3>Market</h3><p>See crop prices reported by other farmers, post produce or farm land for sale, rent or wanted, and ask AgricMate when to sell.</p></div>
     <div class="tslide"><div class="ti">📚</div><h3>Library and free daily messages</h3><p>Save the best answers to your Library. You get 25 free messages every day, and you can upgrade for more.</p></div>
   </div>
@@ -264,7 +275,7 @@ ul.plan{padding-left:20px}
   <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
   <input type="text" id="nameIn" placeholder="Your name (so I can greet you)" autocomplete="given-name" style="width:min(80vw,320px);text-align:center;background:rgba(255,255,255,.95)">
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet AgricMate</button>
-  <small style="opacity:.6">version 29</small>
+  <small style="opacity:.6">version 31</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -294,6 +305,7 @@ ul.plan{padding-left:20px}
     <button class="navitem active" data-tab="assistant" type="button"><span>💬</span>AI Assistant</button>
     <button class="navitem" data-tab="doctor" type="button"><span>🌿</span>Plant Doctor</button>
     <button class="navitem" data-tab="farm" type="button"><span>🌾</span>My Farm</button>
+    <button class="navitem" data-tab="money" type="button"><span>💰</span>Farm Money</button>
     <button class="navitem" data-tab="market" type="button"><span>🛒</span>Market</button>
     <button class="navitem" data-tab="library" type="button"><span>📚</span>Library</button>
     <button class="navitem" data-tab="eyes" type="button"><span>👁️</span>Live Eyes</button>
@@ -362,6 +374,31 @@ ul.plan{padding-left:20px}
       <button class="act" id="addFarm" type="button">Add project</button>
     </div>
     <div id="flist"></div>
+  </section>
+
+  <section id="money">
+    <h2>Farm Money</h2>
+    <p class="sub">Write down what you spend and what you sell. AgricMate shows your profit for each crop. It is saved on this phone and works without internet.</p>
+    <div class="row" style="margin-bottom:6px"><select id="mnPeriod" aria-label="Period" style="flex:1"><option value="all">All time</option><option value="month">This month</option><option value="90">Last 3 months</option><option value="year">This year</option></select><select id="mnCropF" aria-label="Crop" style="flex:1"><option value="">All crops</option></select></div>
+    <div class="mnsum"><div><small>Money in</small><b id="mnIn" class="mnpos">₦0</b></div><div><small>Money out</small><b id="mnOut">₦0</b></div><div><small>Profit</small><b id="mnNet">₦0</b></div></div>
+    <details class="mkform" id="mnBox" open><summary style="font-weight:700;cursor:pointer">+ Add a record</summary>
+      <div class="mnseg"><button class="soft on" data-mnt="out" type="button">Money out (expense)</button><button class="soft" data-mnt="in" type="button">Money in (sale)</button></div>
+      <input id="mnCrop" type="text" list="mnCrops" maxlength="40" placeholder="Crop or animal, e.g. Maize" autocomplete="off"><datalist id="mnCrops"></datalist>
+      <select id="mnCat" aria-label="What for"></select>
+      <div class="row"><input id="mnAmt" type="number" inputmode="numeric" min="1" placeholder="Amount ₦" style="flex:1"><input id="mnDate" type="date" style="flex:1"></div>
+      <input id="mnNote" type="text" maxlength="80" placeholder="Note (optional), e.g. 5 bags NPK">
+      <button class="act" id="mnSave" type="button">Save record</button>
+    </details>
+    <p class="status" id="mnMsg" aria-live="polite"></p>
+    <h3 style="font-size:1rem;margin:14px 0 6px">Profit by crop</h3>
+    <div id="mnByCrop"></div>
+    <h3 style="font-size:1rem;margin:14px 0 6px">Records</h3>
+    <div id="mnList"></div>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap">
+      <button class="soft" id="mnShare" type="button">📤 Share report</button>
+      <button class="soft" id="mnCsv" type="button">⬇️ Download CSV</button>
+      <button class="soft" id="mnAsk" type="button">💬 Ask AgricMate about my numbers</button>
+    </div>
   </section>
 
   <section id="market">
@@ -468,7 +505,7 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">AgricMate · version 29</p>
+    <p class="status">AgricMate · version 30</p>
   </section>
 
   <section id="eyes">
@@ -495,7 +532,9 @@ ul.plan{padding-left:20px}
         <option value="8000">Look every 8 s (saves messages)</option>
       </select>
     </div>
-    <p class="status" id="eyesHeard">Say: start, stop, torch on, torch off, go to the red gate, voice off.</p>
+    <label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" id="eyesDrive"> 🤖 <b>Drive the rover</b> with what I see and hear</label>
+    <p class="status" id="eyesRv">Rover: off. Tick the box to send moves to the rover (real or practice, set in the Rover screen).</p>
+    <p class="status" id="eyesHeard">Say: start, forward, left, right, back, stop, resume, increase speed to 70, torch on, go to the red gate, end.</p>
     <p class="status" id="eyesInfo">Each look uses 1 message. It pauses by itself when the picture has not changed, and stops after 40 looks.</p>
     <p class="status">AgricMate is an AI and can miss things, especially holes, steps, water, traffic and low branches. Keep your own eyes on the ground and never use this near a road.</p>
   </section>
@@ -528,6 +567,7 @@ ul.plan{padding-left:20px}
       <button class="soft" id="rvVoice" type="button" disabled>🎙️ Voice control: off</button>
       <button class="soft" id="rvTorch" type="button" disabled>🔦 Torch: off</button>
       <button class="soft" id="rvObst" type="button">Simulate obstacle</button>
+      <button class="act" id="rvAuto" type="button">🧠 Auto-drive with Live Eyes</button>
     </div>
     <p class="status" id="rvHeard">Say: go forward, go back, left, right, stop, torch on, torch off, increase speed to 70.</p>
     <details>
@@ -592,9 +632,10 @@ function closeDrawer() {
   $("#menuBtn").setAttribute("aria-expanded", "false");
 }
 function showTab(id) {
-  try { if (id !== "rover" && rover.on) roverDeactivate(); } catch {}
-  try { if (id !== "eyes") { if (eyes.on) eyesStop("Stopped."); eyesVoiceOff(); } } catch {}
+  try { if (id !== "rover" && rover.on && !(eyes.drive && id === "eyes")) roverDeactivate(); } catch {}
+  try { if (id !== "eyes") { if (eyes.on) eyesStop("Stopped."); eyesUnlink(); eyesVoiceOff(); } } catch {}
   try { if (id === "market") mktOpen(); } catch {}
+  try { if (id === "money") mnOpen(); } catch {}
   document.querySelectorAll("#drawer .navitem").forEach((x) => x.classList.toggle("active", x.dataset.tab === id));
   document.querySelectorAll("section").forEach((x) => x.classList.toggle("on", x.id === id));
   const draw = { farm: renderFarm, library: renderLibrary, history: renderHistory }[id];
@@ -885,7 +926,7 @@ async function torchApply(st, on) {
 }
 
 // Live Eyes: camera frames -> AI -> spoken directions (you act as the rover)
-const eyes = { rec: null, heading: null, goalSeen: null, lost: 0, on: false, stream: null, tm: null, busy: false, voice: true, n: 0, lastSay: "", lastAt: 0, lastThumb: null, last: "", lock: null };
+const eyes = { drive: false, linked: false, hold: false, rec: null, heading: null, goalSeen: null, lost: 0, on: false, stream: null, tm: null, busy: false, voice: true, n: 0, lastSay: "", lastAt: 0, lastThumb: null, last: "", lock: null };
 const ARROWS = { forward: "▲", left: "◀", right: "▶", back: "▼", stop: "■" };
 function eyesSet(msg, cls) { const b = $("#eyesState"); b.textContent = msg; b.className = "eyestate" + (cls ? " " + cls : ""); }
 function eyesHeading(e) {
@@ -919,6 +960,7 @@ async function eyesStart() {
 function eyesStop(msg) {
   const was = eyes.on;
   eyes.on = false; clearTimeout(eyes.tm);
+  if (eyes.drive) eyesUnlink();
   try { if (eyes.stream) eyes.stream.getTracks().forEach((t) => t.stop()); } catch {}
   eyes.stream = null;
   try { if (eyes.lock) eyes.lock.release(); } catch {}
@@ -978,7 +1020,7 @@ async function eyesTick() {
   const th = eyesThumb(v), mean = th.reduce((a, b) => a + b, 0) / th.length;
   if (mean < 22) {
     eyesSet("It is too dark to see. Tap 🔦 Torch or move to light.", "near"); $("#eyesArrow").textContent = ARROWS.stop; $("#eyesArrow").hidden = false;
-    eyesSay("It is too dark. Stop.");
+    eyesSay("It is too dark. Stop."); if (eyes.drive && rover.on) { clearTimeout(rover.tm); holdStop(); }
     return next();
   }
   if (eyes.lastThumb) {
@@ -1002,6 +1044,8 @@ async function eyesTick() {
     $("#eyesArrow").textContent = ARROWS[r.action] || "■"; $("#eyesArrow").hidden = false;
     eyesSet((bad ? "⚠️ " : "") + (r.say || "…") + (r.seen ? "  (" + r.seen + ")" : ""), bad ? r.obstacle : "");
     if (bad) { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {} }
+    eyesDriveMove(r, bad);
+    eyesRvText();
     eyesSay(r.say, bad);
     $("#eyesInfo").textContent = "Look " + eyes.n + " of 40. Each look uses 1 message.";
   } catch (e) {
@@ -1009,6 +1053,33 @@ async function eyesTick() {
   } finally { eyes.busy = false; }
   next();
 }
+
+
+// Live Eyes <-> Rover link: what it sees and hears is sent to the rover (Raspberry Pi Pico)
+async function eyesLinkRover() {
+  if (rover.on) return true;
+  eyes.linked = true; await roverActivate(true);
+  return rover.on;
+}
+async function eyesDriveOn() {
+  eyes.drive = true; $("#eyesDrive").checked = true; eyes.hold = false;
+  await eyesLinkRover(); eyesRvText();
+}
+function eyesUnlink() {
+  eyes.drive = false; $("#eyesDrive").checked = false; eyes.hold = false;
+  try { clearTimeout(rover.tm); if (rover.on) holdStop(); } catch {}
+  if (eyes.linked) { eyes.linked = false; try { roverDeactivate(); } catch {} }
+  eyesRvText();
+}
+function eyesRvText() { $("#eyesRv").textContent = eyes.drive ? "Rover: " + ($("#rvStatus").textContent || "…") + (eyes.hold ? " · paused (say resume)" : " · auto-drive on") : "Rover: off. Tick the box to send moves to the rover (real or practice, set in the Rover screen)."; }
+function eyesDriveMove(r, bad) {
+  if (!eyes.drive || !rover.on) return;
+  if (eyes.hold || bad || r.action === "stop") { clearTimeout(rover.tm); holdStop(); return; }
+  const ms = { forward: 1300, left: 550, right: 550, back: 800 }[r.action];
+  if (ms) timedMove(r.action, ms);
+}
+$("#eyesDrive").onchange = async () => { if ($("#eyesDrive").checked) { await eyesDriveOn(); eyesSet("Rover linked. It moves a little after each look. Keep the area clear and stay close."); } else eyesUnlink(); };
+$("#rvAuto").onclick = async () => { showTab("eyes"); await eyesDriveOn(); if (!eyes.on) await eyesStart(); };
 
 // Live Eyes voice control
 function eyesTorchSet(on) {
@@ -1026,6 +1097,23 @@ async function eyesCommand(t) {
     if (!eyes.on) await eyesStart();
     return vsay("Destination set to " + g + ".");
   }
+  // movement words go straight to the rover
+  const dm = t.match(/\b(forward|ahead|straight|left|right|back|backward|backwards|reverse)\b/);
+  if (dm) {
+    const dir = /left/.test(dm[1]) ? "left" : /right/.test(dm[1]) ? "right" : /back|reverse/.test(dm[1]) ? "back" : "forward";
+    await eyesDriveOn(); eyes.hold = true; eyesRvText();
+    if (!rover.on) return vsay("I could not link the rover.");
+    timedMove(dir, dir === "forward" ? 1500 : dir === "back" ? 1200 : 700);
+    return vsay("Going " + dir + ".");
+  }
+  if (/\b(resume|continue|carry on|auto ?drive|go on|keep going)\b/.test(t)) { await eyesDriveOn(); eyes.hold = false; eyesRvText(); if (!eyes.on) await eyesStart(); return vsay("Auto drive on."); }
+  if (/\b(speed|faster|slower|slow down|speed up)\b/.test(t)) {
+    const n = spokenNumber(t); let v = null;
+    if (n != null && /\b(speed|percent|percentage|to)\b/.test(t)) v = roverSpeedSet(n);
+    else if (/\b(faster|speed up|increase|higher|more)\b/.test(t)) v = roverSpeedSet(rover.speed + 10);
+    else if (/\b(slower|slow down|decrease|reduce|lower|less)\b/.test(t)) v = roverSpeedSet(rover.speed - 10);
+    if (v != null) return vsay((/\b(decrease|reduce|slower|slow down|lower)\b/.test(t) && n == null ? "Speed decreased to " : "Speed set to ") + v + " percent.");
+  }
   if ((m = t.match(/\b(?:every|each)\s+(\d{1,2})\s*seconds?/))) {
     const n = Number(m[1]), opts = [3500, 5000, 8000], pick = opts.reduce((a, b) => (Math.abs(b - n * 1000) < Math.abs(a - n * 1000) ? b : a));
     $("#eyesGap").value = String(pick); return vsay("I will look every " + pick / 1000 + " seconds.");
@@ -1033,9 +1121,14 @@ async function eyesCommand(t) {
   if (/\b(torch|flash ?light|light)\b/.test(t)) {
     const off = /\b(off|close|out)\b/.test(t), on = /\b(on|open)\b/.test(t);
     const want = off ? false : on ? true : $("#eyesTorch").dataset.on !== "1";
-    return vsay(await eyesTorchSet(want));
+    const msg = await eyesTorchSet(want); if (rover.on) roverTorchSet(want);
+    return vsay(eyes.stream || !rover.on ? msg : "Rover lights " + (want ? "on." : "off."));
   }
-  if (/\b(stop|halt|freeze|end|finish|pause)\b/.test(t)) { if (eyes.on) eyesStop("Stopped by voice."); return vsay("Stopping Live Eyes."); }
+  if (/\b(end|finish|quit|stop (?:live eyes|looking|everything))\b/.test(t)) { eyesUnlink(); if (eyes.on) eyesStop("Stopped by voice."); return vsay("Stopping Live Eyes."); }
+  if (/\b(stop|halt|freeze|pause|wait)\b/.test(t)) {
+    if (eyes.drive) { clearTimeout(rover.tm); holdStop(); eyes.hold = true; eyesRvText(); return vsay("Stopping. Say resume to go on."); }
+    if (eyes.on) eyesStop("Stopped by voice."); return vsay("Stopping Live Eyes.");
+  }
   if (/\b(quiet|mute|silent|voice off)\b/.test(t)) { await vsay("Voice off."); eyes.voice = false; $("#eyesVoice").textContent = "🔇 Voice: off"; return; }
   if (/\b(voice on|unmute|speak)\b/.test(t)) { eyes.voice = true; $("#eyesVoice").textContent = "🔊 Voice: on"; return vsay("Voice on."); }
   if (/\b(start|begin|look|watch|go)\b/.test(t)) { if (eyes.on) return vsay("I am already looking."); await eyesStart(); return; }
@@ -1200,6 +1293,106 @@ $("#tdList").addEventListener("click", async (e) => {
     if (fl && confirm("Report this post as a scam or not allowed?")) { await mkt("flag", { id: fl.dataset.flag }); fl.disabled = true; fl.textContent = "Reported"; mktMsg("Thank you. We will look at it."); }
   } catch (err) { mktMsg(err.message, true); }
 });
+
+
+// Farm Money: simple income and expense records kept on this phone
+const MN_OUT = ["Seeds or seedlings", "Fertilizer", "Chemicals (pesticide, herbicide)", "Labour", "Land rent", "Tools and fuel", "Transport", "Storage", "Irrigation or water", "Feed or medicine", "Other expense"];
+const MN_IN = ["Crop sales", "Animal or fish sales", "Other income"];
+const mn = { list: store.get("jx_money", []), type: "out" };
+const mnFmt = (n) => (n < 0 ? "-" : "") + "₦" + Math.abs(Math.round(n)).toLocaleString("en-NG");
+const mnSave = () => store.set("jx_money", mn.list);
+const mnToday = () => new Date(Date.now() + 3600e3).toISOString().slice(0, 10);
+function mnSince() {
+  const p = $("#mnPeriod").value, d = new Date(Date.now() + 3600e3);
+  if (p === "month") return d.toISOString().slice(0, 8) + "01";
+  if (p === "year") return d.toISOString().slice(0, 4) + "-01-01";
+  if (p === "90") return new Date(d.getTime() - 90 * 86400e3).toISOString().slice(0, 10);
+  return "";
+}
+function mnFiltered() {
+  const since = mnSince(), crop = $("#mnCropF").value;
+  return mn.list.filter((r) => (!since || r.date >= since) && (!crop || r.crop.toLowerCase() === crop.toLowerCase()));
+}
+function mnCats() {
+  const c = $("#mnCat"); c.replaceChildren();
+  (mn.type === "in" ? MN_IN : MN_OUT).forEach((x) => { const o = document.createElement("option"); o.value = x; o.textContent = x; c.append(o); });
+}
+function mnCropNames() {
+  const set = new Map();
+  mn.list.forEach((r) => set.set(r.crop.toLowerCase(), r.crop));
+  try { (store.get("jx_projects", []) || []).forEach((p) => { if (p && p.crop) set.set(String(p.crop).toLowerCase(), p.crop); }); } catch {}
+  ["Maize", "Cassava", "Yam", "Rice", "Tomato", "Pepper", "Beans", "Plantain", "Vegetables", "Poultry", "Fish"].forEach((c) => { if (!set.has(c.toLowerCase())) set.set(c.toLowerCase(), c); });
+  return [...set.values()];
+}
+function mnPaint() {
+  const rows = mnFiltered();
+  let tin = 0, tout = 0; const by = new Map();
+  rows.forEach((r) => {
+    if (r.type === "in") tin += r.amt; else tout += r.amt;
+    const k = r.crop.toLowerCase(), b = by.get(k) || { name: r.crop, i: 0, o: 0 }; if (r.type === "in") b.i += r.amt; else b.o += r.amt; by.set(k, b);
+  });
+  $("#mnIn").textContent = mnFmt(tin); $("#mnOut").textContent = mnFmt(tout);
+  const net = tin - tout, n = $("#mnNet"); n.textContent = mnFmt(net); n.className = net >= 0 ? "mnpos" : "mnneg";
+  // crop filter + datalist
+  const cf = $("#mnCropF"), keep = cf.value; cf.replaceChildren();
+  const all = document.createElement("option"); all.value = ""; all.textContent = "All crops"; cf.append(all);
+  [...new Set(mn.list.map((r) => r.crop))].sort().forEach((c) => { const o = document.createElement("option"); o.value = c; o.textContent = c; cf.append(o); });
+  cf.value = [...cf.options].some((o) => o.value === keep) ? keep : "";
+  const dl = $("#mnCrops"); dl.replaceChildren(); mnCropNames().forEach((c) => { const o = document.createElement("option"); o.value = c; dl.append(o); });
+  // by crop
+  const bc = $("#mnByCrop"); bc.replaceChildren();
+  if (!by.size) { const e = document.createElement("p"); e.className = "status"; e.textContent = "No records yet. Add your first one above."; bc.append(e); }
+  [...by.values()].sort((a, b) => (b.i - b.o) - (a.i - a.o)).forEach((b) => {
+    const d = document.createElement("div"); d.className = "mnrow"; const pr = b.i - b.o;
+    d.innerHTML = "<div><b>" + esc(b.name) + '</b><div class="m">In ' + mnFmt(b.i) + " · Out " + mnFmt(b.o) + '</div></div><div class="amt ' + (pr >= 0 ? "mnpos" : "mnneg") + '">' + mnFmt(pr) + "</div>";
+    bc.append(d);
+  });
+  // records
+  const ls = $("#mnList"); ls.replaceChildren();
+  rows.slice().sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id)).slice(0, 100).forEach((r) => {
+    const d = document.createElement("div"); d.className = "mnrow";
+    d.innerHTML = "<div><b>" + (r.type === "in" ? "⬆️ " : "⬇️ ") + esc(r.crop) + " · " + esc(r.cat) + '</b><div class="m">' + esc(r.date) + (r.note ? " · " + esc(r.note) : "") + '</div></div><div style="text-align:right"><div class="amt ' + (r.type === "in" ? "mnpos" : "") + '">' + (r.type === "in" ? "+" : "-") + mnFmt(r.amt) + '</div><button class="soft" data-mndel="' + esc(r.id) + '" type="button" style="padding:2px 8px;font-size:.78rem;margin-top:4px">Delete</button></div>';
+    ls.append(d);
+  });
+}
+function mnReport() {
+  const rows = mnFiltered(); let tin = 0, tout = 0; const by = new Map();
+  rows.forEach((r) => { if (r.type === "in") tin += r.amt; else tout += r.amt; const b = by.get(r.crop) || { i: 0, o: 0 }; if (r.type === "in") b.i += r.amt; else b.o += r.amt; by.set(r.crop, b); });
+  const per = $("#mnPeriod").selectedOptions[0].textContent;
+  let t = "AgricMate farm report (" + per + ")\nMoney in: " + mnFmt(tin) + "\nMoney out: " + mnFmt(tout) + "\nProfit: " + mnFmt(tin - tout) + "\n";
+  by.forEach((b, c) => { t += "\n" + c + ": in " + mnFmt(b.i) + ", out " + mnFmt(b.o) + ", profit " + mnFmt(b.i - b.o); });
+  return t;
+}
+document.querySelectorAll("[data-mnt]").forEach((b) => (b.onclick = () => { mn.type = b.dataset.mnt; document.querySelectorAll("[data-mnt]").forEach((x) => x.classList.toggle("on", x === b)); mnCats(); }));
+$("#mnPeriod").onchange = $("#mnCropF").onchange = mnPaint;
+$("#mnSave").onclick = () => {
+  const crop = $("#mnCrop").value.trim().slice(0, 40), amt = Math.round(Number($("#mnAmt").value)), date = $("#mnDate").value || mnToday();
+  const msg = (t, bad) => { const m = $("#mnMsg"); m.textContent = t; m.style.color = bad ? "#b3261e" : ""; };
+  if (crop.length < 2) return msg("Type the crop or animal, for example Maize.", true);
+  if (!(amt >= 1 && amt <= 1e10)) return msg("Type the amount in naira.", true);
+  mn.list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: mn.type, crop, cat: $("#mnCat").value, amt, date, note: $("#mnNote").value.trim().slice(0, 80) });
+  mnSave(); $("#mnAmt").value = ""; $("#mnNote").value = ""; msg("Saved ✔"); mnPaint();
+};
+$("#mnList").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-mndel]"); if (!b || !confirm("Delete this record?")) return;
+  mn.list = mn.list.filter((r) => r.id !== b.dataset.mndel); mnSave(); mnPaint();
+});
+$("#mnShare").onclick = async () => {
+  const t = mnReport();
+  try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch { return; }
+  window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener");
+};
+$("#mnCsv").onclick = () => {
+  const q = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+  const csv = "Date,Type,Crop,What for,Amount (NGN),Note\n" + mnFiltered().sort((a, b) => a.date.localeCompare(b.date)).map((r) => [r.date, r.type === "in" ? "Money in" : "Money out", r.crop, r.cat, r.amt, r.note].map(q).join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "agricmate-farm-money.csv"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+$("#mnAsk").onclick = () => {
+  if (!mn.list.length) { const m = $("#mnMsg"); m.textContent = "Add a few records first."; return; }
+  showTab("assistant"); $("#q").value = "Here are my farm numbers. Tell me what they show, where I am losing money, and what I can do to make more profit.\n\n" + mnReport(); $("#chatForm").requestSubmit();
+};
+function mnOpen() { $("#mnDate").value = $("#mnDate").value || mnToday(); mnCats(); mnPaint(); }
+mnCats();
 
 // Chat
 function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -1852,10 +2045,10 @@ async function pollStatus() {
     if (rover.near && rover.dir === "forward") holdStop();
   } catch { rvStatus("Not connected", "bad"); }
 }
-async function roverActivate() {
+async function roverActivate(noCam) {
   rover.on = true; setControls();
   $("#rvActivate").textContent = "Deactivate";
-  await camStart();
+  if (noCam !== true) await camStart();
   if (!rover.on) return;
   if (rover.practice) {
     rvStatus("Practice mode", "ok"); $("#rvSim").hidden = false; rover.sim.last = 0; simDraw(); requestAnimationFrame(simFrame);
