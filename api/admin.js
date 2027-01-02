@@ -1,6 +1,7 @@
 // Private page API: approve transfers to your OPay account. Needs ADMIN_KEY in Vercel.
 const crypto = require("crypto");
 const L = require("./_lib");
+const M = require("./market");
 
 const bad = (res, c, e) => res.status(c).json({ error: e });
 
@@ -77,6 +78,39 @@ module.exports = async (req, res) => {
       const g = await L.grant(email);
       if (!g.ok) return bad(res, 400, g.error);
       return res.status(200).json({ ok: true, paidUntil: g.paidUntil });
+    }
+    if (action === "mlist") {
+      const ids = (await L.kv(["ZREVRANGE", "mlist", "0", "99"])) || [];
+      const fl = (await L.kv(["SMEMBERS", "mflag"])) || [];
+      const all = Array.from(new Set(ids.concat(fl)));
+      const posts = [];
+      if (all.length) {
+        const vals = await L.kv(["MGET", ...all.map((i) => "m:" + i)]);
+        for (let n = 0; n < all.length; n++) {
+          if (!vals[n]) { await L.kv(["SREM", "mflag", all[n]]); continue; }
+          const p = JSON.parse(vals[n]);
+          const reports = await L.kv(["SCARD", "mrep:" + all[n]]);
+          posts.push({ id: all[n], email: p.email, kind: p.kind || "produce", type: p.type, title: p.title, price: p.price, unit: p.unit, place: p.place, phone: p.phone, desc: p.desc, ts: p.ts, reports: Number(reports) || 0, hidden: !ids.includes(all[n]) });
+        }
+      }
+      posts.sort((a, b) => b.reports - a.reports || b.ts - a.ts);
+      return res.status(200).json({ posts });
+    }
+    if (action === "mremove") {
+      const id = String(body.id || "");
+      if (!/^[a-f0-9]{16}$/.test(id)) return bad(res, 400, "Bad id.");
+      const raw = await L.kv(["GET", "m:" + id]);
+      if (raw) { const p = JSON.parse(raw); await M.dropPost(id, p.email); if (body.ban) await L.kv(["SET", "mban:" + p.email, "1"]); }
+      else await M.dropPost(id, "");
+      return res.status(200).json({ ok: true });
+    }
+    if (action === "mkeep") {
+      const id = String(body.id || "");
+      if (!/^[a-f0-9]{16}$/.test(id)) return bad(res, 400, "Bad id.");
+      const raw = await L.kv(["GET", "m:" + id]);
+      if (raw) { const p = JSON.parse(raw); await L.kv(["ZADD", "mlist", String(p.ts), id]); }
+      await L.kv(["SREM", "mflag", id]); await L.kv(["DEL", "mrep:" + id]);
+      return res.status(200).json({ ok: true });
     }
     return bad(res, 400, "Unknown action.");
   } catch (e) {

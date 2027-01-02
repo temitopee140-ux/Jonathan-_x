@@ -7,6 +7,10 @@ const GEMINI_MODELS = process.env.GEMINI_MODEL
   : ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-2.5-flash"];
 
 
+
+const MARKET_RE = /\b(price|prices|pricing|sell|selling|sold|market|markets|buyer|buyers|worth|profit|land|rent|renting|lease|leasing|plot|plots)\b/i;
+const MARKET_RULES = `
+Market advice rules: you have NO live market data. Never state a current price as a fact. If the person pasted "Price board" figures, say they were reported by other AgricMate users and are not official. Otherwise give only rough ranges and say they vary by town, season and quality, and that the person should check the Price board and ask 2 or 3 buyers. Useful advice: the harvest glut vs lean season, storage and drying, grading and cleaning, selling together with other farmers, selling in bigger units, and working out cost of production before accepting a price. Ask which crop, how much, and which town if they are missing. Land advice: you are not a lawyer and this is general information only. Before paying for land the person should visit it, ask who owns it and for the documents (survey plan, title such as Certificate of Occupancy or Governor's consent, receipts), check with the state Lands office or a registered lawyer, involve the family or community heads where land is family or community land, make sure the seller is the real owner and has not sold it to anyone else, pay by bank transfer to a named account and keep receipts, and put any sale or rent or lease agreement in writing, witnessed by a lawyer. For rent, agree the period, the yearly or monthly amount, what crops or buildings are allowed, and who pays for what. Warn about scams: never send money before seeing the goods, meet in a public place, and do not share bank or card codes.`;
 const WIRING_RE = /wokwi|wiring|diagram|breadboard|circuit|schematic|raspberry|pico|\bled\b|leds\b/i;
 const WIRING_RULES = `
 Wokwi wiring rules (use these whenever the person asks for wiring, a diagram or diagram.json):
@@ -44,7 +48,9 @@ Return ONLY a JSON object with these keys:
 "action": one of "forward", "left", "right", "stop", "back"
 "obstacle": "none", "far", "near" or "blocked" (near = within about 2 steps, blocked = cannot go forward at all)
 "seen": what you see in at most 12 words (for example "a dirt path with a fence on the left")
+"target": only when a goal is given: "ahead", "left", "right" (where the goal is, seen in THIS picture), "not_visible" (goal cannot be seen in this picture), or "reached" (the person is at the goal). With no goal use "none"
 "say": one short spoken instruction, at most 14 words, like "Path is clear, keep walking forward." or "Bucket ahead. Turn right."
+Goal rules: when a goal is given, STEERING TOWARD THE GOAL IS YOUR MAIN JOB. A clear path alone is NOT a reason to say forward. If the goal is in the left part of the picture, action is "left" and say "turn left". If it is in the right part, action is "right". Only if it is roughly in the middle and the way is clear say forward. If you cannot see the goal, never say forward: use target "not_visible", action "right" or "left", and say to turn slowly to look for it. If the note says the goal was seen earlier and the person has since turned away, tell them which way to turn back. Goals like "the gate", "the red house" or "the end of the row" are things you look for in the picture. Never pretend to see the goal.
 Rules: if something is close in front (a person, animal, hole, wall, vehicle, bucket, plant bed, water, a step or a drop), set obstacle to near or blocked and never say forward. If the picture is too dark, blurry or pointing at the ground or sky, use action "stop" and say to hold the phone up and steady. Never guess at things you cannot see. If a goal is given, steer toward it when it is safe. Say the drop, water, road or vehicle warnings first. You are an AI, not a safety device: the person must watch where they walk.`;
 
 const PLANT_RULES = `${BASE_RULES}
@@ -75,7 +81,7 @@ const NEEDS_SEARCH = /link|url|website|source|latest|news|price|market|research|
 
 function eyesPrompt(messages) {
   const m = messages[messages.length - 1] || {};
-  return "Look at this frame." + (m.goal ? " Goal: " + String(m.goal).slice(0, 120) + "." : "") + (m.last ? " Your last instruction was: " + String(m.last).slice(0, 120) + "." : "");
+  return "Look at this frame." + (m.goal ? " Goal: " + String(m.goal).slice(0, 120) + "." : "") + (m.last ? " Your last instruction was: " + String(m.last).slice(0, 120) + "." : "") + (m.mem ? " Note: " + String(m.mem).slice(0, 200) : "");
 }
 
 async function callGemini(system, mode, messages, image, pics) {
@@ -209,7 +215,7 @@ module.exports = async (req, res) => {
 
   const appFacts = `\nApp facts: each person gets ${L.FREE_DAILY} free messages per day in AgricMate (a photo or video counts as ${L.PHOTO_COST}). The free messages come back every day at midnight. After that a paid plan of N${L.PRICE_NAIRA.toLocaleString("en-NG")} for ${L.PLAN_DAYS} days gives ${L.PAID_DAILY} messages a day. If asked about limits or prices, say exactly this. Never say the app is unlimited.`;
   const wantsWiring = mode === "chat" && WIRING_RE.test(String(lastMsg.content || "")) ;
-  const system = (mode === "plant" ? PLANT_RULES : mode === "eyes" ? EYES_RULES : BASE_RULES) + (mode === "eyes" ? "" : appFacts) + (wantsWiring ? WIRING_RULES : "") + `\nReply in ${language}.`;
+  const system = (mode === "plant" ? PLANT_RULES : mode === "eyes" ? EYES_RULES : BASE_RULES) + (mode === "eyes" ? "" : appFacts) + (wantsWiring ? WIRING_RULES : "") + (mode === "chat" && MARKET_RE.test(String(lastMsg.content || "")) ? MARKET_RULES : "") + `\nReply in ${language}.`;
   try {
     const out = useGemini
       ? await callGemini(system, mode, messages, image, pics)
@@ -220,7 +226,15 @@ module.exports = async (req, res) => {
       let r; try { r = JSON.parse(String(out.text).replace(/^```json|```$/g, "").trim()); } catch { r = null; }
       if (!r || typeof r !== "object") return res.status(200).json({ result: { action: "stop", obstacle: "none", seen: "", say: "I could not read that view. Hold the phone steady." }, usage });
       const ok = ["forward", "left", "right", "stop", "back"], ob = ["none", "far", "near", "blocked"];
-      const result = { action: ok.includes(r.action) ? r.action : "stop", obstacle: ob.includes(r.obstacle) ? r.obstacle : "none", seen: String(r.seen || "").slice(0, 120), say: String(r.say || "").slice(0, 140) };
+      const tg = ["none", "ahead", "left", "right", "not_visible", "reached"];
+      const goal = String((messages[messages.length - 1] || {}).goal || "").trim();
+      const result = { action: ok.includes(r.action) ? r.action : "stop", obstacle: ob.includes(r.obstacle) ? r.obstacle : "none", seen: String(r.seen || "").slice(0, 120), say: String(r.say || "").slice(0, 140), target: goal ? (tg.includes(r.target) ? r.target : "not_visible") : "none" };
+      if (goal && result.obstacle !== "near" && result.obstacle !== "blocked") {
+        if (result.target === "left" && result.action !== "left") { result.action = "left"; result.say = "Your destination is on the left. Turn left."; }
+        else if (result.target === "right" && result.action !== "right") { result.action = "right"; result.say = "Your destination is on the right. Turn right."; }
+        else if (result.target === "reached") { result.action = "stop"; result.say = "You have arrived."; }
+        else if (result.target === "not_visible" && result.action === "forward") { result.action = "right"; result.say = "I cannot see your destination. Turn slowly to look around."; }
+      }
       if ((result.obstacle === "near" || result.obstacle === "blocked") && result.action === "forward") result.action = "stop";
       return res.status(200).json({ result, usage });
     }
