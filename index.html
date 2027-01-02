@@ -244,7 +244,7 @@ ul.plan{padding-left:20px}
   <small id="splashCredit" style="opacity:.75;letter-spacing:.04em">Inspired by Soyinka Jonathan</small>
   <input type="text" id="nameIn" placeholder="Your name (so I can greet you)" autocomplete="given-name" style="width:min(80vw,320px);text-align:center;background:rgba(255,255,255,.95)">
   <button class="act" id="startBtn" type="button" style="background:#fff;color:var(--deep);font-size:1.1rem;padding:14px 28px">Tap anywhere to meet AgricMate</button>
-  <small style="opacity:.6">version 24</small>
+  <small style="opacity:.6">version 25</small>
 </div>
 <div id="scan" role="dialog" aria-label="Plant scanner">
   <video id="live" playsinline muted></video>
@@ -400,13 +400,13 @@ ul.plan{padding-left:20px}
       <p class="sub" style="margin:4px 0 8px">Chats, projects and your library are stored on this phone only.</p>
       <button class="soft" id="wipe" type="button">Delete all saved data</button>
     </div>
-    <p class="status">AgricMate · version 24</p>
+    <p class="status">AgricMate · version 25</p>
   </section>
 
   <section id="eyes">
     <h2>Live Eyes</h2>
     <p class="sub" style="margin-bottom:8px">Hold the phone in front of you, camera facing forward. AgricMate looks every few seconds, warns you about things in the way, and tells you where to go. You are the rover's wheels for now.</p>
-    <input id="eyesGoal" type="text" maxlength="100" placeholder="Where to? (optional) e.g. the end of the maize row" style="width:100%;margin-bottom:8px">
+    <input id="eyesGoal" type="text" maxlength="100" placeholder="Where to? Something you can see, e.g. the red gate" style="width:100%;margin-bottom:8px">
     <div class="row" style="justify-content:space-between">
       <span class="pill" id="eyesPill">Off</span>
       <button class="act" id="eyesGo" type="button">Start Live Eyes</button>
@@ -770,9 +770,16 @@ async function torchFlip(st, btn, say) {
 function torchReset(btn) { btn.dataset.on = ""; btn.textContent = "🔦 Torch: off"; }
 
 // Live Eyes: camera frames -> AI -> spoken directions (you act as the rover)
-const eyes = { on: false, stream: null, tm: null, busy: false, voice: true, n: 0, lastSay: "", lastAt: 0, lastThumb: null, last: "", lock: null };
+const eyes = { heading: null, goalSeen: null, lost: 0, on: false, stream: null, tm: null, busy: false, voice: true, n: 0, lastSay: "", lastAt: 0, lastThumb: null, last: "", lock: null };
 const ARROWS = { forward: "▲", left: "◀", right: "▶", back: "▼", stop: "■" };
 function eyesSet(msg, cls) { const b = $("#eyesState"); b.textContent = msg; b.className = "eyestate" + (cls ? " " + cls : ""); }
+function eyesHeading(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;
+  else if (e.absolute && typeof e.alpha === "number") h = (360 - e.alpha) % 360;
+  if (h != null) eyes.heading = h;
+}
+const angDiff = (a, b) => ((a - b + 540) % 360) - 180; // signed, + means turned right (clockwise)
 async function eyesStart() {
   if (eyes.on) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { eyesSet("This browser cannot open the camera. Try Chrome on your phone."); return; }
@@ -782,6 +789,9 @@ async function eyesStart() {
     eyesSet("The camera was blocked. Allow the camera for this app in your phone settings, then try again."); return;
   }
   const v = $("#eyesVideo"); v.srcObject = eyes.stream; try { await v.play(); } catch {}
+  eyes.heading = null; eyes.goalSeen = null; eyes.lost = 0;
+  try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function") await DeviceOrientationEvent.requestPermission(); } catch {}
+  window.addEventListener("deviceorientationabsolute", eyesHeading); window.addEventListener("deviceorientation", eyesHeading);
   $("#eyesNote").hidden = true;
   eyes.on = true; eyes.n = 0; eyes.lastThumb = null; eyes.last = ""; eyes.lastSay = "";
   try { if (navigator.wakeLock) eyes.lock = await navigator.wakeLock.request("screen"); } catch {}
@@ -798,6 +808,7 @@ function eyesStop(msg) {
   eyes.stream = null;
   try { if (eyes.lock) eyes.lock.release(); } catch {}
   eyes.lock = null;
+  window.removeEventListener("deviceorientationabsolute", eyesHeading); window.removeEventListener("deviceorientation", eyesHeading);
   const v = $("#eyesVideo"); if (v) v.srcObject = null;
   $("#eyesNote").hidden = false; $("#eyesArrow").hidden = true;
   torchReset($("#eyesTorch"));
@@ -818,6 +829,30 @@ function eyesThumb(v) {
   const d = x.getImageData(0, 0, 24, 32).data, g = new Array(768);
   for (let i = 0; i < 768; i++) g[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
   return g;
+}
+function eyesMem() {
+  const g = eyes.goalSeen; if (!g || !$("#eyesGoal").value.trim()) return "";
+  let t = "The goal was last seen " + g.side + ".";
+  if (g.heading != null && eyes.heading != null) { const d = angDiff(eyes.heading, g.heading); if (Math.abs(d) > 25) t += " Since then the person has turned about " + Math.round(Math.abs(d)) + " degrees to the " + (d > 0 ? "right" : "left") + "."; }
+  return t;
+}
+// Fix up the instruction using what we remember about where the goal was
+function eyesSteer(r) {
+  const goal = $("#eyesGoal").value.trim();
+  if (!goal || r.obstacle === "near" || r.obstacle === "blocked") return r;
+  if (["ahead", "left", "right"].includes(r.target)) { eyes.goalSeen = { side: r.target, heading: eyes.heading }; eyes.lost = 0; return r; }
+  if (r.target === "reached") { eyes.goalSeen = null; return r; }
+  if (r.target === "not_visible") {
+    eyes.lost++;
+    const g = eyes.goalSeen;
+    if (g && g.heading != null && eyes.heading != null) {
+      const d = angDiff(eyes.heading, g.heading);
+      if (Math.abs(d) > 35) { const back = d > 0 ? "left" : "right"; return Object.assign({}, r, { action: back, say: "Wrong way. Turn " + back + " about " + Math.round(Math.abs(d)) + " degrees to face your destination again." }); }
+    }
+    if (g && !(g.heading != null && eyes.heading != null)) { const back = g.side === "left" ? "left" : "right"; return Object.assign({}, r, { action: back, say: "I lost sight of your destination. Turn " + back + " slowly." }); }
+    if (eyes.lost >= 6) return Object.assign({}, r, { action: "stop", say: "I still cannot see it. Stop, and name something bigger nearby, like a tree or a building." });
+  }
+  return r;
 }
 async function eyesTick() {
   if (!eyes.on) return;
@@ -843,8 +878,9 @@ async function eyesTick() {
   const image = c.toDataURL("image/jpeg", 0.6);
   eyes.busy = true; eyes.n++;
   try {
-    const { result: r } = await call({ mode: "eyes", image, language: langName(), messages: [{ role: "user", content: "frame", goal: $("#eyesGoal").value.trim(), last: eyes.last }] });
+    const { result: r0 } = await call({ mode: "eyes", image, language: langName(), messages: [{ role: "user", content: "frame", goal: $("#eyesGoal").value.trim(), last: eyes.last, mem: eyesMem() }] });
     if (!eyes.on) return;
+    const r = eyesSteer(r0);
     eyes.last = r.say || "";
     const bad = r.obstacle === "near" || r.obstacle === "blocked";
     if (bad && r.action === "forward") r.action = "stop";
